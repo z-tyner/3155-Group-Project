@@ -17,6 +17,8 @@ export const Forum: React.FC = () => {
     const [posts, setPosts] = useState<Post[]>([]);
     const [usernames, setUsernames] = useState<Record<number, string>>({});
     const [searchTerm, setSearchTerm] = useState<string>("");
+    const [sortOrder, setSortOrder] = useState<string>("newest");
+    const [selectedAuthor, setSelectedAuthor] = useState<string>("all");
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -95,10 +97,24 @@ export const Forum: React.FC = () => {
     const filteredPosts = posts.filter((post) => {
         const search = searchTerm.toLowerCase();
 
-        return (
+        const matchesSearch =
             post.title.toLowerCase().includes(search) ||
-            post.content.toLowerCase().includes(search)
-        );
+            post.content.toLowerCase().includes(search);
+
+        const matchesAuthor =
+            selectedAuthor === "all" ||
+            post.user_id.toString() === selectedAuthor;
+
+        return matchesSearch && matchesAuthor;
+    })
+    .sort((a, b) => {
+        if (sortOrder === "oldest") {
+            return new Date(a.created_at).getTime() -
+                new Date(b.created_at).getTime();
+        }
+
+        return new Date(b.created_at).getTime() -
+            new Date(a.created_at).getTime();
     });
 
     return (
@@ -142,6 +158,20 @@ export const Forum: React.FC = () => {
                     className="w-full bg-slate-900 border border-slate-700 p-3 text-white mb-6 focus:border-ratGreen outline-none"
                 />
 
+                <select
+                    value={selectedAuthor}
+                    onChange={(event) => setSelectedAuthor(event.target.value)}
+                    className="w-full bg-slate-900 border border-slate-700 p-3 text-white mb-6 focus:border-ratGreen outline-none"
+                >
+                    <option value="all">All Authors</option>
+
+                    {Object.entries(usernames).map(([userId, username]) => (
+                        <option key={userId} value={userId}>
+                            {username}
+                        </option>
+                    ))}
+                </select>
+
                 {loading && (
                     <p className="text-slate-400">
                         Loading forum posts...
@@ -159,7 +189,7 @@ export const Forum: React.FC = () => {
                         <p className="text-slate-400">
                             {posts.length === 0
                                 ? "No posts found. Start the discussion!"
-                                : "No posts match your search."}
+                                : "No posts match your search or filters."}
                         </p>
                     </div>
                 )}
