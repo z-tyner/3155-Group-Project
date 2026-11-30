@@ -16,6 +16,7 @@ export const Forum: React.FC = () => {
 
     const [posts, setPosts] = useState<Post[]>([]);
     const [usernames, setUsernames] = useState<Record<number, string>>({});
+    const [searchTerm, setSearchTerm] = useState<string>("");
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -90,6 +91,16 @@ export const Forum: React.FC = () => {
         };
     }, []);
 
+    // Filter posts based on the search term.
+    const filteredPosts = posts.filter((post) => {
+        const search = searchTerm.toLowerCase();
+
+        return (
+            post.title.toLowerCase().includes(search) ||
+            post.content.toLowerCase().includes(search)
+        );
+    });
+
     return (
         <div className="min-h-screen bg-black text-white p-10 font-mono">
             <Link
@@ -123,6 +134,14 @@ export const Forum: React.FC = () => {
                     )}
                 </div>
 
+                <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                    placeholder="Search posts by title or content..."
+                    className="w-full bg-slate-900 border border-slate-700 p-3 text-white mb-6 focus:border-ratGreen outline-none"
+                />
+
                 {loading && (
                     <p className="text-slate-400">
                         Loading forum posts...
@@ -135,17 +154,19 @@ export const Forum: React.FC = () => {
                     </p>
                 )}
 
-                {!loading && !error && posts.length === 0 && (
+                {!loading && !error && filteredPosts.length === 0 && (
                     <div className="p-6 bg-slate-900 border border-slate-700 text-center">
                         <p className="text-slate-400">
-                            No posts found. Start the discussion!
+                            {posts.length === 0
+                                ? "No posts found. Start the discussion!"
+                                : "No posts match your search."}
                         </p>
                     </div>
                 )}
 
-                {!loading && !error && posts.length > 0 && (
+                {!loading && !error && filteredPosts.length > 0 && (
                     <div className="space-y-4">
-                        {posts.map((post) => (
+                        {filteredPosts.map((post) => (
                             <div
                                 key={post.id}
                                 className="p-5 bg-slate-900 border border-slate-700 hover:border-ratGreen"

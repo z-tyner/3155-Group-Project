@@ -122,6 +122,10 @@ const PostDetail: React.FC = () => {
     ) => {
         event.preventDefault();
 
+        if (newComment.trim() === "") {
+            setError("Comment cannot be empty.");
+            return;
+        }
         if (!newComment.trim()) return;
 
         try {

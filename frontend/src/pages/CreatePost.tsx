@@ -21,6 +21,12 @@ const CreatePost: React.FC = () => {
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
+        // Prevent empty or whitespace-only submissions.
+        if (title.trim() === "" || content.trim() === "") {
+            setError("Post title and content cannot be empty.");
+            return;
+        }
+
         setError(null);
         setIsSubmitting(true);
 
