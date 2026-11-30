@@ -4,6 +4,7 @@
  */
 
 import { db } from "../config/db.js";
+import { sql } from "kysely";
 
 // Data required to create a comment
 export interface CreateCommentData {
@@ -55,7 +56,7 @@ export async function getCommentById(commentId: number) {
 export async function updateComment(commentId: number, userId: number, data: UpdateCommentData) {
     const comment = await db
         .updateTable("comments")
-        .set({content: data.content, updated_at: new Date(), })
+        .set({content: data.content, updated_at: sql`now()`, })
         .where("id", "=", commentId)
         .where("user_id", "=", userId)
         .returningAll()

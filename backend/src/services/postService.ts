@@ -4,6 +4,7 @@
  */
 
 import { db } from "../config/db.js";
+import { sql } from "kysely";
 
 // Data required to create a post
 export interface CreatePostData {
@@ -59,7 +60,7 @@ export async function getPostById(postId: number) {
 export async function updatePost(postId: number, userId: number, data: UpdatePostData) {
     const post = await db
         .updateTable("posts")
-        .set({...data, updated_at: new Date(), })
+        .set({...data, updated_at: sql`now()`, })
         .where("id", "=", postId)
         .where("user_id", "=", userId)
         .returningAll()

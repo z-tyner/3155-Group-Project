@@ -8,7 +8,7 @@ export async function up(db: Kysely<any>): Promise<void> {
         .addColumn("username", "text", (col) => col.notNull())
         .addColumn("email", "text", (col) => col.notNull().unique())
         .addColumn("password_hash", "text", (col) => col.notNull())
-        .addColumn("created_at", "timestamp", (col) => col.defaultTo(sql`now()`).notNull())
+        .addColumn("created_at", "timestamptz", (col) => col.defaultTo(sql`now()`).notNull())
         .execute();
 
     // Create characters table
@@ -21,7 +21,7 @@ export async function up(db: Kysely<any>): Promise<void> {
         .addColumn("speed", "integer", (col) => col.notNull())
         .addColumn("attack_power", "double precision", (col) => col.notNull())
         .addColumn("sprite_url", "text", (col) => col.notNull())
-        .addColumn("created_at", "timestamp", (col) => col.defaultTo(sql`now()`).notNull())
+        .addColumn("created_at", "timestamptz", (col) => col.defaultTo(sql`now()`).notNull())
         .execute();
 
     // Create cards table
@@ -34,7 +34,7 @@ export async function up(db: Kysely<any>): Promise<void> {
         .addColumn("effect_type", "text", (col) => col.notNull())
         .addColumn("value", "text", (col) => col.notNull())
         .addColumn("image_url", "text", (col) => col.notNull())
-        .addColumn("created_at", "timestamp", (col) => col.defaultTo(sql`now()`).notNull())
+        .addColumn("created_at", "timestamptz", (col) => col.defaultTo(sql`now()`).notNull())
         .execute();
 
     
@@ -46,8 +46,8 @@ export async function up(db: Kysely<any>): Promise<void> {
         .addColumn("character_id", "integer", (col) => col.references("characters.id"))
         .addColumn("score", "double precision", (col) => col.notNull())
         .addColumn("level_reached", "text", (col) => col.notNull())
-        .addColumn("created_at", "timestamp", (col) => col.defaultTo(sql`now()`).notNull())
-        .addColumn("completed_at", "timestamp")
+        .addColumn("created_at", "timestamptz", (col) => col.defaultTo(sql`now()`).notNull())
+        .addColumn("completed_at", "timestamptz")
         .execute();
 }
 

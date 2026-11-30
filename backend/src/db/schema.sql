@@ -5,7 +5,7 @@ CREATE TABLE users(
     username TEXT NOT NULL,
     email TEXT NOT NULL,
     password_hash TEXT NOT NULL,
-    created_at TIMESTAMP NOT NULL
+    created_at TIMESTAMPTZ NOT NULL
 );
 
 CREATE TABLE characters(
@@ -19,7 +19,7 @@ CREATE TABLE characters(
     armor_piercing BOOLEAN NOT NULL DEFAULT false,
     is_preset BOOLEAN NOT NULL DEFAULT false,
     sprite_url TEXT NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE cards(
@@ -30,7 +30,7 @@ CREATE TABLE cards(
     effect_type TEXT NOT NULL,
     value DOUBLE PRECISION NOT NULL,
     image_url TEXT NOT NULL,
-    created_at TIMESTAMP NOT NULL
+    created_at TIMESTAMPTZ NOT NULL
 );
 
 CREATE TABLE runs(
@@ -39,8 +39,8 @@ CREATE TABLE runs(
     character_id INTEGER REFERENCES characters (id),
     score DOUBLE PRECISION NOT NULL,
     level_reached INTEGER NOT NULL,
-    created_at TIMESTAMP NOT NULL,
-    completed_at TIMESTAMP
+    created_at TIMESTAMPTZ NOT NULL,
+    completed_at TIMESTAMPTZ
 );
 
 CREATE TABLE run_cards(

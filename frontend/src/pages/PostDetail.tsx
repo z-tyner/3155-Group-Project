@@ -378,10 +378,15 @@ const PostDetail: React.FC = () => {
                             </h1>
 
                             <p className="text-sm text-slate-400 mb-4">
-                                Posted by {usernames[post.user_id] ??
-                                    `User #${post.user_id}`}
+                                Posted by {usernames[post.user_id] ?? `User #${post.user_id}`}
                                 {" · "}
-                                {new Date(post.created_at).toLocaleString()}
+                                Posted {new Date(post.created_at).toLocaleString()}
+                                {new Date(post.updated_at).getTime() !== new Date(post.created_at).getTime() && (
+                                    <>
+                                        {" · "}
+                                        Edited {new Date(post.updated_at).toLocaleString()}
+                                    </>
+                                )}
                             </p>
 
                             <p className="text-slate-200 whitespace-pre-wrap">
@@ -476,7 +481,14 @@ const PostDetail: React.FC = () => {
                                         </p>
 
                                         <p className="text-xs text-slate-500 mt-1 mb-3">
-                                            {new Date(comment.created_at).toLocaleString()}
+                                            Posted {new Date(comment.created_at).toLocaleString()}
+                                            {new Date(comment.updated_at).getTime() !==
+                                                new Date(comment.created_at).getTime() && (
+                                                <>
+                                                    {" · "}
+                                                    Edited {new Date(comment.updated_at).toLocaleString()}
+                                                </>
+                                            )}
                                         </p>
 
                                         <p className="text-slate-200 whitespace-pre-wrap">
@@ -558,5 +570,7 @@ const PostDetail: React.FC = () => {
         </div>
     );
 };
+
+
 
 export default PostDetail;
