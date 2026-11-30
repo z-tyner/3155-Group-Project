@@ -22,6 +22,16 @@ const PostDetail: React.FC = () => {
 
     const [post, setPost] = useState<Post | null>(null);
     const [comments, setComments] = useState<Comment[]>([]);
+    
+    // Post editing state
+    const [isEditingPost, setIsEditingPost] = useState<boolean>(false);
+    const [editTitle, setEditTitle] = useState<string>("");
+    const [editContent, setEditContent] = useState<string>("");
+    
+    // Comment editing state
+    const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+    const [editCommentContent, setEditCommentContent] = useState<string>("");
+
     const [usernames, setUsernames] = useState<Record<number, string>>({});
     const [newComment, setNewComment] = useState<string>("");
 
@@ -148,6 +158,37 @@ const PostDetail: React.FC = () => {
         }
     };
 
+    const handleEditComment = async (
+        event: React.FormEvent<HTMLFormElement>,
+        commentId: number
+    ) => {
+        event.preventDefault();
+
+        try {
+            setError(null);
+
+            const updatedComment = await commentApi.updateComment(
+                commentId,
+                { content: editCommentContent.trim() }
+            );
+
+            setComments((previousComments) =>
+                previousComments.map((comment) =>
+                    comment.id === commentId ? updatedComment : comment
+                )
+            );
+
+            setEditingCommentId(null);
+            setEditCommentContent("");
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to update comment."
+            );
+        }
+    };
+    
     const handleDeleteComment = async (commentId: number) => {
         if (!window.confirm("Are you sure you want to delete this comment?")) {
             return;
@@ -166,6 +207,32 @@ const PostDetail: React.FC = () => {
                 err instanceof Error
                     ? err.message
                     : "Failed to delete comment."
+            );
+        }
+    };
+
+    const handleEditPost = async (
+        event: React.FormEvent<HTMLFormElement>
+    ) => {
+        event.preventDefault();
+
+        if (!post) return;
+
+        try {
+            setError(null);
+
+            const updatedPost = await postApi.updatePost(post.id, {
+                title: editTitle.trim(),
+                content: editContent.trim()
+            });
+
+            setPost(updatedPost);
+            setIsEditingPost(false);
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to update post."
             );
         }
     };
@@ -221,28 +288,94 @@ const PostDetail: React.FC = () => {
 
             <div className="max-w-3xl">
                 <div className="bg-slate-900 border border-slate-700 p-6 mb-8">
-                    <h1 className="text-3xl font-bold text-ratGreen mb-4">
-                        {post.title}
-                    </h1>
+                    {isEditingPost ? (
+                        <form onSubmit={handleEditPost} className="space-y-4">
+                            <div>
+                                <label htmlFor="editTitle" className="block font-bold mb-2">
+                                    POST TITLE
+                                </label>
 
-                    <p className="text-sm text-slate-400 mb-4">
-                        Posted by {usernames[post.user_id] ??
-                            `User #${post.user_id}`}
-                        {" · "}
-                        {new Date(post.created_at).toLocaleString()}
-                    </p>
+                                <input
+                                    id="editTitle"
+                                    type="text"
+                                    value={editTitle}
+                                    onChange={(event) => setEditTitle(event.target.value)}
+                                    required
+                                    className="w-full bg-black border border-slate-700 p-3 text-white"
+                                />
+                            </div>
 
-                    <p className="text-slate-200 whitespace-pre-wrap">
-                        {post.content}
-                    </p>
+                            <div>
+                                <label htmlFor="editContent" className="block font-bold mb-2">
+                                    POST CONTENT
+                                </label>
 
-                    {user && user.id === post.user_id && (
-                        <button
-                            onClick={handleDeletePost}
-                            className="mt-6 text-red-400 hover:text-red-300"
-                        >
-                            DELETE POST
-                        </button>
+                                <textarea
+                                    id="editContent"
+                                    value={editContent}
+                                    onChange={(event) => setEditContent(event.target.value)}
+                                    rows={8}
+                                    required
+                                    className="w-full bg-black border border-slate-700 p-3 text-white"
+                                />
+                            </div>
+
+                            <div className="flex gap-3">
+                                <button
+                                    type="submit"
+                                    className="bg-ratGreen text-black px-4 py-2 font-bold"
+                                >
+                                    SAVE CHANGES
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setIsEditingPost(false)}
+                                    className="border border-slate-600 px-4 py-2"
+                                >
+                                    CANCEL
+                                </button>
+                            </div>
+                        </form>
+                    ) : (
+                        <>
+                            <h1 className="text-3xl font-bold text-ratGreen mb-4">
+                                {post.title}
+                            </h1>
+
+                            <p className="text-sm text-slate-400 mb-4">
+                                Posted by {usernames[post.user_id] ??
+                                    `User #${post.user_id}`}
+                                {" · "}
+                                {new Date(post.created_at).toLocaleString()}
+                            </p>
+
+                            <p className="text-slate-200 whitespace-pre-wrap">
+                                {post.content}
+                            </p>
+                        </>
+                    )}
+
+                    {user && user.id === post.user_id && !isEditingPost && (
+                        <div className="flex gap-4 mt-6">
+                            <button
+                                onClick={() => {
+                                    setEditTitle(post.title);
+                                    setEditContent(post.content);
+                                    setIsEditingPost(true);
+                                }}
+                                className="text-ratGreen hover:text-green-300"
+                            >
+                                EDIT POST
+                            </button>
+
+                            <button
+                                onClick={handleDeletePost}
+                                className="text-red-400 hover:text-red-300"
+                            >
+                                DELETE POST
+                            </button>
+                        </div>
                     )}
                 </div>
 
@@ -267,30 +400,74 @@ const PostDetail: React.FC = () => {
                                 key={comment.id}
                                 className="bg-slate-900 border border-slate-700 p-4"
                             >
-                                <p className="text-sm text-ratGreen font-bold">
-                                    {usernames[comment.user_id] ??
-                                        `User #${comment.user_id}`}
-                                </p>
-
-                                <p className="text-xs text-slate-500 mt-1 mb-3">
-                                    {new Date(
-                                        comment.created_at
-                                    ).toLocaleString()}
-                                </p>
-
-                                <p className="text-slate-200 whitespace-pre-wrap">
-                                    {comment.content}
-                                </p>
-
-                                {user && user.id === comment.user_id && (
-                                    <button
-                                        onClick={() =>
-                                            handleDeleteComment(comment.id)
-                                        }
-                                        className="text-red-400 text-sm hover:text-red-300 mt-3"
+                                {editingCommentId === comment.id ? (
+                                    <form
+                                        onSubmit={(event) => handleEditComment(event, comment.id)}
+                                        className="space-y-3"
                                     >
-                                        DELETE COMMENT
-                                    </button>
+                                        <textarea
+                                            value={editCommentContent}
+                                            onChange={(event) => setEditCommentContent(event.target.value)}
+                                            rows={4}
+                                            required
+                                            className="w-full bg-black border border-slate-700 p-3 text-white resize-y"
+                                        />
+
+                                        <div className="flex gap-3">
+                                            <button
+                                                type="submit"
+                                                className="bg-ratGreen text-black px-4 py-2 font-bold"
+                                            >
+                                                SAVE CHANGES
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setEditingCommentId(null);
+                                                    setEditCommentContent("");
+                                                }}
+                                                className="border border-slate-600 px-4 py-2"
+                                            >
+                                                CANCEL
+                                            </button>
+                                        </div>
+                                    </form>
+                                ) : (
+                                    <>
+                                        <p className="text-sm text-ratGreen font-bold">
+                                            {usernames[comment.user_id] ?? `User #${comment.user_id}`}
+                                        </p>
+
+                                        <p className="text-xs text-slate-500 mt-1 mb-3">
+                                            {new Date(comment.created_at).toLocaleString()}
+                                        </p>
+
+                                        <p className="text-slate-200 whitespace-pre-wrap">
+                                            {comment.content}
+                                        </p>
+
+                                        {user && user.id === comment.user_id && (
+                                            <div className="flex gap-4 mt-3">
+                                                <button
+                                                    onClick={() => {
+                                                        setEditCommentContent(comment.content);
+                                                        setEditingCommentId(comment.id);
+                                                    }}
+                                                    className="text-ratGreen text-sm hover:text-green-300"
+                                                >
+                                                    EDIT COMMENT
+                                                </button>
+
+                                                <button
+                                                    onClick={() => handleDeleteComment(comment.id)}
+                                                    className="text-red-400 text-sm hover:text-red-300"
+                                                >
+                                                    DELETE COMMENT
+                                                </button>
+                                            </div>
+                                        )}
+                                    </>
                                 )}
                             </div>
                         ))}
