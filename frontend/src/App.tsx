@@ -11,6 +11,8 @@ import LeaderboardPage from "./pages/LeaderboardPage.js";
 import Forum from "./pages/Forum.js";
 import PlayGamePage from "./pages/PlayGamePage.js";
 import { useAuth } from "./context/AuthContext.js";
+import CreatePost from "./pages/CreatePost.js";
+import PostDetail from "./pages/PostDetail.js";
 
 export const App: React.FC = () => {
   const navigate = useNavigate();
@@ -36,7 +38,7 @@ export const App: React.FC = () => {
         {/* Authentication */}
         <Route path="/login" element={<LoginPage onNavigate={(path) => navigate(path)} />} />
         <Route path="/signup" element={<SignupPage onNavigate={(path) => navigate(path)} />} />
-
+        
         {/* Game Journeys */}
         <Route path="/new-journey" element={<NewJourneyPage />} />
         <Route path="/continue-journey" element={<ContinueJourneyPage />} />
@@ -50,6 +52,8 @@ export const App: React.FC = () => {
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/forum" element={<Forum />} />
         <Route path="/forums" element={<Forum />} />
+        <Route path="/forum/create" element={<CreatePost />} />
+        <Route path="/forum/:id" element={<PostDetail />} />  
       </Routes>
     </div>
   );
