@@ -4,6 +4,7 @@
  */
 
 import { db } from "../config/db.js";
+import { sql } from "kysely";
 
 // Data required to create a post
 export interface CreatePostData {
@@ -59,7 +60,7 @@ export async function getPostById(postId: number) {
 export async function updatePost(postId: number, userId: number, data: UpdatePostData) {
     const post = await db
         .updateTable("posts")
-        .set({...data, updated_at: new Date(), })
+        .set({...data, updated_at: sql`now()`, })
         .where("id", "=", postId)
         .where("user_id", "=", userId)
         .returningAll()
@@ -70,12 +71,32 @@ export async function updatePost(postId: number, userId: number, data: UpdatePos
 
 // Delete an existing post
 export async function deletePost(postId: number, userId: number) {
-    const deletedPost = await db
-        .deleteFrom("posts")
-        .where("id", "=", postId)
-        .where("user_id", "=", userId)
-        .returning("id")
-        .executeTakeFirst();
+    return await db.transaction().execute(async (trx) => {
+        // Check that the post exists and belongs to the user
+        const post = await trx
+            .selectFrom("posts")
+            .select("id")
+            .where("id", "=", postId)
+            .where("user_id", "=", userId)
+            .executeTakeFirst();
 
-    return deletedPost !== undefined;
+        if (!post) {
+            return false;
+        }
+
+        // Delete comments associated with the post
+        await trx
+            .deleteFrom("comments")
+            .where("post_id", "=", postId)
+            .execute();
+
+        // Delete the post
+        await trx
+            .deleteFrom("posts")
+            .where("id", "=", postId)
+            .where("user_id", "=", userId)
+            .execute();
+
+        return true;
+    });
 }

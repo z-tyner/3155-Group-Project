@@ -13,8 +13,8 @@ export async function up(db: Kysely<any>): Promise<void> {
         .addColumn("user_id", "integer", (col) => col.references("users.id").notNull())
         .addColumn("title", "text", (col) => col.notNull())
         .addColumn("content", "text", (col) => col.notNull())
-        .addColumn("created_at", "timestamp", (col) =>col.defaultTo(sql`now()`).notNull())
-        .addColumn("updated_at", "timestamp", (col) => col.defaultTo(sql`now()`).notNull())
+        .addColumn("created_at", "timestamptz", (col) =>col.defaultTo(sql`now()`).notNull())
+        .addColumn("updated_at", "timestamptz", (col) => col.defaultTo(sql`now()`).notNull())
         .execute();
     
     // Create comments table
@@ -24,8 +24,8 @@ export async function up(db: Kysely<any>): Promise<void> {
         .addColumn("user_id", "integer", (col) => col.references("users.id").notNull())
         .addColumn("post_id", "integer", (col) => col.references("posts.id").notNull())
         .addColumn("content", "text", (col) => col.notNull())
-        .addColumn("created_at", "timestamp", (col) => col.defaultTo(sql`now()`).notNull())
-        .addColumn("updated_at", "timestamp", (col) => col.defaultTo(sql`now()`).notNull())
+        .addColumn("created_at", "timestamptz", (col) => col.defaultTo(sql`now()`).notNull())
+        .addColumn("updated_at", "timestamptz", (col) => col.defaultTo(sql`now()`).notNull())
         .execute();
 }
 
