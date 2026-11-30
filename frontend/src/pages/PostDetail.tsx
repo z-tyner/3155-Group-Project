@@ -37,6 +37,8 @@ const PostDetail: React.FC = () => {
 
     const [loading, setLoading] = useState<boolean>(true);
     const [submitting, setSubmitting] = useState<boolean>(false);
+    const [editing, setEditing] = useState<boolean>(false);
+    const [deleting, setDeleting] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
@@ -168,7 +170,13 @@ const PostDetail: React.FC = () => {
     ) => {
         event.preventDefault();
 
+        if (editCommentContent.trim() === "") {
+            setError("Comment cannot be empty.");
+            return;
+        }
+
         try {
+            setEditing(true);
             setError(null);
 
             const updatedComment = await commentApi.updateComment(
@@ -190,6 +198,8 @@ const PostDetail: React.FC = () => {
                     ? err.message
                     : "Failed to update comment."
             );
+        } finally {
+            setEditing(false);
         }
     };
     
@@ -420,9 +430,10 @@ const PostDetail: React.FC = () => {
                                         <div className="flex gap-3">
                                             <button
                                                 type="submit"
-                                                className="bg-ratGreen text-black px-4 py-2 font-bold"
+                                                disabled={editing}
+                                                className="bg-ratGreen text-black px-4 py-2 font-bold disabled:opacity-50"
                                             >
-                                                SAVE CHANGES
+                                                {editing ? "SAVING..." : "SAVE CHANGES"}
                                             </button>
 
                                             <button
