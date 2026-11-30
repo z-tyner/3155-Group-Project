@@ -70,12 +70,32 @@ export async function updatePost(postId: number, userId: number, data: UpdatePos
 
 // Delete an existing post
 export async function deletePost(postId: number, userId: number) {
-    const deletedPost = await db
-        .deleteFrom("posts")
-        .where("id", "=", postId)
-        .where("user_id", "=", userId)
-        .returning("id")
-        .executeTakeFirst();
+    return await db.transaction().execute(async (trx) => {
+        // Check that the post exists and belongs to the user
+        const post = await trx
+            .selectFrom("posts")
+            .select("id")
+            .where("id", "=", postId)
+            .where("user_id", "=", userId)
+            .executeTakeFirst();
 
-    return deletedPost !== undefined;
+        if (!post) {
+            return false;
+        }
+
+        // Delete comments associated with the post
+        await trx
+            .deleteFrom("comments")
+            .where("post_id", "=", postId)
+            .execute();
+
+        // Delete the post
+        await trx
+            .deleteFrom("posts")
+            .where("id", "=", postId)
+            .where("user_id", "=", userId)
+            .execute();
+
+        return true;
+    });
 }

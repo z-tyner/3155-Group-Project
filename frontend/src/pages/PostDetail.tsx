@@ -498,7 +498,7 @@ const PostDetail: React.FC = () => {
                                                 <button
                                                     onClick={() => handleDeleteComment(comment.id)}
                                                     disabled={deleting}
-                                                    className="text-red-400 text-sm hover:text-red-300 disabled: opacity-50"
+                                                    className="text-red-400 text-sm hover:text-red-300"
                                                 >
                                                     {deleting ? "DELETING..." : "DELETE COMMENT"}
                                                 </button>
