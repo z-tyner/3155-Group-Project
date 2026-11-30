@@ -172,6 +172,15 @@ export const Forum: React.FC = () => {
                     ))}
                 </select>
 
+                <select
+                    value={sortOrder}
+                    onChange={(event) => setSortOrder(event.target.value)}
+                    className="w-full bg-slate-900 border border-slate-700 p-3 text-white mb-6 focus:border-ratGreen outline-none"
+                >
+                    <option value="newest">Newest First</option>
+                    <option value="oldest">Oldest First</option>
+                </select>
+
                 {loading && (
                     <p className="text-slate-400">
                         Loading forum posts...
