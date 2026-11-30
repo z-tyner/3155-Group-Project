@@ -209,6 +209,9 @@ const PostDetail: React.FC = () => {
         }
 
         try {
+            setDeleting(true);
+            setError(null);
+
             await commentApi.deleteComment(commentId);
 
             setComments((previousComments) =>
@@ -222,6 +225,8 @@ const PostDetail: React.FC = () => {
                     ? err.message
                     : "Failed to delete comment."
             );
+        } finally {
+            setDeleting(false);
         }
     };
 
@@ -232,7 +237,14 @@ const PostDetail: React.FC = () => {
 
         if (!post) return;
 
+        // Prevent empty titles or content
+        if (editTitle.trim() === "" || editContent.trim() === "") {
+            setError("Post title and content cannot be empty.");
+            return;
+        }
+
         try {
+            setEditing(true);
             setError(null);
 
             const updatedPost = await postApi.updatePost(post.id, {
@@ -248,6 +260,8 @@ const PostDetail: React.FC = () => {
                     ? err.message
                     : "Failed to update post."
             );
+        } finally {
+            setEditing(false);
         }
     };
 
@@ -259,6 +273,9 @@ const PostDetail: React.FC = () => {
         }
 
         try {
+            setDeleting(true);
+            setError(null);
+
             await postApi.deletePost(post.id);
             navigate("/forum");
         } catch (err) {
@@ -267,6 +284,8 @@ const PostDetail: React.FC = () => {
                     ? err.message
                     : "Failed to delete post."
             );
+        } finally {
+            setDeleting(false);
         }
     };
 
@@ -337,9 +356,10 @@ const PostDetail: React.FC = () => {
                             <div className="flex gap-3">
                                 <button
                                     type="submit"
-                                    className="bg-ratGreen text-black px-4 py-2 font-bold"
+                                    disabled={editing}
+                                    className="bg-ratGreen text-black px-4 py-2 font-bold disabled:opacity-50"
                                 >
-                                    SAVE CHANGES
+                                    {editing ? "SAVING..." : "SAVE CHANGES"}
                                 </button>
 
                                 <button
@@ -385,9 +405,10 @@ const PostDetail: React.FC = () => {
 
                             <button
                                 onClick={handleDeletePost}
-                                className="text-red-400 hover:text-red-300"
+                                disabled={deleting}
+                                className="text-red-400 hover:text-red-300 disabled:opacity-50"
                             >
-                                DELETE POST
+                                {deleting ? "DELETING..." : "DELETE POST"}
                             </button>
                         </div>
                     )}
@@ -476,9 +497,10 @@ const PostDetail: React.FC = () => {
 
                                                 <button
                                                     onClick={() => handleDeleteComment(comment.id)}
-                                                    className="text-red-400 text-sm hover:text-red-300"
+                                                    disabled={deleting}
+                                                    className="text-red-400 text-sm hover:text-red-300 disabled: opacity-50"
                                                 >
-                                                    DELETE COMMENT
+                                                    {deleting ? "DELETING..." : "DELETE COMMENT"}
                                                 </button>
                                             </div>
                                         )}
