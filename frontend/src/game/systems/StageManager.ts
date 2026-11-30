@@ -337,6 +337,11 @@ export function getLevelMusicPath(level: number): string {
     return getLevelDefinition(level).musicPath;
 }
 
+export function getLevelBackgroundPath(level: number): string {
+    const safeLevel = Math.max(1, Math.min(LEVEL_DEFINITIONS.length, level));
+    return `/assets/backgrounds/level_${safeLevel}background.jpg`;
+}
+
 export function getBossMusicPath(level: number): string | null {
     const bossKey = getLevelDefinition(level).bossKey;
     return bossKey ? BOSS_TEMPLATES[bossKey].musicPath : null;

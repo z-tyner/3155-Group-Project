@@ -24,6 +24,7 @@ import {
     handleLevelCompletion,
     getLocationName,
     getLevelMusicPath,
+    getLevelBackgroundPath,
     getBossMusicPath,
     getEnemyAttackSfx,
     getEnemyHurtSfx,
@@ -675,7 +676,10 @@ export const PlayGamePage: React.FC = () => {
                     className="relative w-full aspect-video min-h-[380px] max-h-[580px] bg-[#0a1310] border-2 border-[#22352d] shadow-[0_0_30px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col justify-between"
                     style={{
                         backgroundImage:
-                            "radial-gradient(circle at 50% 60%, rgba(28, 52, 42, 0.35), rgba(7, 12, 10, 0.95) 75%)",
+                            `url('${getLevelBackgroundPath(currentDepth)}')`,
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                        backgroundRepeat: "no-repeat",
                     }}
                 >
                     {/* Arena Floor Horizon Line */}
