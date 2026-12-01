@@ -14,6 +14,7 @@ import * as cardApi from "../services/cardApi.js";
 import type { Character } from "../types/character.js";
 import type { Card } from "../types/card.js";
 import type { EnemySpawnRate } from "../types/game.js";
+import { getSpriteFallbackIcon } from "../components/characters/CharacterCustomizer.js";
 
 // Sound effects matching Main Menu
 const SFX = {
@@ -129,9 +130,13 @@ export const NewJourneyPage: React.FC = () => {
                 // Fetch characters (presets + user custom rats)
                 const charList = await characterApi.getAllCharacters();
                 if (isMounted && Array.isArray(charList) && charList.length > 0) {
-                    setCharacters(charList);
+                    const visibleChars = charList.filter(
+                        (c) => c.is_preset || (user && c.user_id === user.id)
+                    );
+                    const finalChars = visibleChars.length > 0 ? visibleChars : charList;
+                    setCharacters(finalChars);
                     // Locate Skreech if present, else index 0
-                    const skreechIdx = charList.findIndex((c) => c.title.toLowerCase() === "skreech");
+                    const skreechIdx = finalChars.findIndex((c) => c.title.toLowerCase() === "skreech");
                     setSelectedIndex(skreechIdx >= 0 ? skreechIdx : 0);
                 }
             } catch (err) {
@@ -337,10 +342,13 @@ export const NewJourneyPage: React.FC = () => {
                             const isCenter = slot === "center";
                             const lore = RAT_LORE[character.title] || {
                                 tagline: character.is_preset ? "RAT WARRIOR" : "CUSTOM RAT MUTATION",
-                                description: character.armor_piercing
-                                    ? "Pierces armor mitigation with raw lethal force."
-                                    : "Rugged denizen adapted to survival in the undercity.",
-                                icon: character.armor_piercing ? "🗡️" : character.defense > 15 ? "🛡️" : "⚔️",
+                                description:
+                                    character.description && character.description.trim().length > 0
+                                        ? character.description
+                                        : character.armor_piercing
+                                        ? "Pierces armor mitigation with raw lethal force."
+                                        : "Rugged denizen adapted to survival in the undercity.",
+                                icon: getSpriteFallbackIcon(character.sprite_url),
                             };
 
                             return (
@@ -366,6 +374,13 @@ export const NewJourneyPage: React.FC = () => {
                                     {isCenter && (
                                         <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-[#b9f046] text-black font-bold text-[10px] tracking-widest uppercase">
                                             ★ SELECTED
+                                        </div>
+                                    )}
+
+                                    {/* Custom Character Tag */}
+                                    {!character.is_preset && (
+                                        <div className="absolute -top-3 right-3 px-2.5 py-0.5 bg-purple-600 text-white font-bold text-[10px] tracking-widest uppercase border border-purple-300">
+                                            CUSTOM
                                         </div>
                                     )}
 

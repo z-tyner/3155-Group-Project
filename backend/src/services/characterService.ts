@@ -22,6 +22,7 @@ export async function createCharacter(data: CreateCharacterData) {
         .values({
             user_id: data.user_id,
             title: data.title,
+            description: data.description ?? "",
             hp: data.hp,
             attack: data.attack,
             defense: data.defense,

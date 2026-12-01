@@ -60,6 +60,7 @@ export async function createCharacter(req: Request, res: Response, next: NextFun
 
         const body = req.body ?? {};
         const title = body.title;
+        const description = body.description;
         const hp = body.hp ?? body.health;
         const attack = body.attack ?? body.attack_power;
         const defense = body.defense ?? body.defence;
@@ -69,6 +70,11 @@ export async function createCharacter(req: Request, res: Response, next: NextFun
 
         if (!isNonEmptyString(title)) {
             res.status(400).json({ message: "Title is required." });
+            return;
+        }
+
+        if (description !== undefined && typeof description !== "string") {
+            res.status(400).json({ message: "Description must be a string." });
             return;
         }
 
@@ -105,6 +111,7 @@ export async function createCharacter(req: Request, res: Response, next: NextFun
         const character = await characterService.createCharacter({
             user_id: userId,
             title: title.trim(),
+            description: typeof description === "string" ? description.trim() : "",
             hp,
             attack,
             defense,
@@ -210,6 +217,14 @@ export async function updateCharacter(req: Request, res: Response, next: NextFun
                 return;
             }
             data.title = body.title.trim();
+        }
+
+        if (body.description !== undefined) {
+            if (typeof body.description !== "string") {
+                res.status(400).json({ message: "Description must be a string." });
+                return;
+            }
+            data.description = body.description.trim();
         }
 
         const hp = body.hp ?? body.health;

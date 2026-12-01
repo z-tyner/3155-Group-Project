@@ -278,15 +278,13 @@ export const MainMenuPage: React.FC<MainMenuPageProps> = ({
                     </nav>
 
                     {/* Status Subtext */}
-                    <div className="mt-5 pl-1 text-[11px] font-mono tracking-wide">
-                        {hasSavedJourney ? (
+                    {hasSavedJourney && (
+                        <div className="mt-5 pl-1 text-[11px] font-mono tracking-wide">
                             <span className="text-[#8ab372]">
                                 ACTIVE BURROW: {savedBurrowName || "RESUME SAVED RUN"}
                             </span>
-                        ) : (
-                            <span className="text-[#43574c]">NO SAVED BURROW FOUND.</span>
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* Right Column: Kept clear for the baked-in Rat King logo in the background */}

@@ -7,6 +7,7 @@ export interface Character {
     id: number;
     user_id: number | null;
     title: string;
+    description: string;
     hp: number;
     attack: number;
     defense: number;
@@ -19,6 +20,7 @@ export interface Character {
 
 export interface CreateCharacterInput {
     title: string;
+    description?: string;
     hp: number;
     attack: number;
     defense: number;
@@ -30,6 +32,7 @@ export interface CreateCharacterInput {
 
 export interface UpdateCharacterInput {
     title?: string;
+    description?: string;
     hp?: number;
     attack?: number;
     defense?: number;

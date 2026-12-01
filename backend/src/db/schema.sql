@@ -19,6 +19,7 @@ CREATE TABLE characters(
     armor_piercing BOOLEAN NOT NULL DEFAULT false,
     is_preset BOOLEAN NOT NULL DEFAULT false,
     sprite_url TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -29,6 +30,7 @@ CREATE TABLE cards(
     description TEXT NOT NULL,
     effect_type TEXT NOT NULL,
     value DOUBLE PRECISION NOT NULL,
+    rarity TEXT NOT NULL DEFAULT 'common',
     image_url TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL
 );

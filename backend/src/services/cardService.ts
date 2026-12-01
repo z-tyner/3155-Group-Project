@@ -5,7 +5,7 @@
 
 import { sql } from "kysely";
 import { db } from "../config/db.js";
-import type { EffectType } from "../types/card.js";
+import type { CardRarity, EffectType } from "../types/card.js";
 
 // Data required to create a card
 export interface CreateCardData {
@@ -14,6 +14,7 @@ export interface CreateCardData {
     description: string;
     effect_type: EffectType;
     value: number;
+    rarity?: CardRarity;
     image_url: string;
 }
 
@@ -23,6 +24,7 @@ export interface UpdateCardData {
     description?: string;
     effect_type?: EffectType;
     value?: number;
+    rarity?: CardRarity;
     image_url?: string;
 }
 
@@ -30,7 +32,10 @@ export interface UpdateCardData {
 export async function createCard(data: CreateCardData) {
     const card = await db
         .insertInto("cards")
-        .values(data)
+        .values({
+            ...data,
+            rarity: data.rarity ?? "common",
+        })
         .returningAll()
         .executeTakeFirstOrThrow();
 
@@ -59,12 +64,14 @@ export async function getCardById(cardId: number) {
     return card ?? null;
 }
 
-// Pick random cards to offer the player after clearing a stage
+// Pick random cards to offer the player after clearing a stage, weighted by rarity
 export async function getDraftPool(count: number) {
     const cards = await db
         .selectFrom("cards")
         .selectAll()
-        .orderBy(sql`random()`)
+        .orderBy(
+            sql`-ln(greatest(random(), 1e-9)) / (CASE rarity WHEN 'common' THEN 1.0 WHEN 'uncommon' THEN 0.55 WHEN 'rare' THEN 0.25 WHEN 'epic' THEN 0.10 ELSE 1.0 END)`
+        )
         .limit(count)
         .execute();
 

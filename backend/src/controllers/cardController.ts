@@ -5,7 +5,7 @@
 
 import type { Request, Response, NextFunction } from "express";
 import * as cardService from "../services/cardService.js";
-import { EFFECT_TYPES, type EffectType } from "../types/card.js";
+import { CARD_RARITIES, EFFECT_TYPES, type CardRarity, type EffectType } from "../types/card.js";
 
 // Limits for card stat values and draft pool size
 const MAX_EFFECT_VALUE = 1000;
@@ -40,6 +40,10 @@ function isEffectType(value: unknown): value is EffectType {
     return typeof value === "string" && (EFFECT_TYPES as readonly string[]).includes(value);
 }
 
+function isCardRarity(value: unknown): value is CardRarity {
+    return typeof value === "string" && (CARD_RARITIES as readonly string[]).includes(value);
+}
+
 function isValidEffectValue(value: unknown): value is number {
     return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_EFFECT_VALUE;
 }
@@ -59,7 +63,7 @@ export async function createCard(req: Request, res: Response, next: NextFunction
             return;
         }
 
-        const { title, description, effect_type, value, image_url } = req.body ?? {};
+        const { title, description, effect_type, value, rarity, image_url } = req.body ?? {};
 
         if (!isNonEmptyString(title) || !isNonEmptyString(description)) {
             res.status(400).json({ message: "Title and description are required." });
@@ -76,6 +80,11 @@ export async function createCard(req: Request, res: Response, next: NextFunction
             return;
         }
 
+        if (rarity !== undefined && !isCardRarity(rarity)) {
+            res.status(400).json({ message: `rarity must be one of: ${CARD_RARITIES.join(", ")}.` });
+            return;
+        }
+
         // TODO: switch to multipart upload once upload.ts / s3Service.ts are implemented
         if (!isNonEmptyString(image_url)) {
             res.status(400).json({ message: "image_url is required." });
@@ -88,6 +97,7 @@ export async function createCard(req: Request, res: Response, next: NextFunction
             description: description.trim(),
             effect_type,
             value,
+            rarity: rarity ?? "common",
             image_url: image_url.trim(),
         });
 
@@ -183,7 +193,7 @@ export async function updateCard(req: Request, res: Response, next: NextFunction
             return;
         }
 
-        const { title, description, effect_type, value, image_url } = req.body ?? {};
+        const { title, description, effect_type, value, rarity, image_url } = req.body ?? {};
         const data: cardService.UpdateCardData = {};
 
         if (title !== undefined) {
@@ -216,6 +226,14 @@ export async function updateCard(req: Request, res: Response, next: NextFunction
                 return;
             }
             data.value = value;
+        }
+
+        if (rarity !== undefined) {
+            if (!isCardRarity(rarity)) {
+                res.status(400).json({ message: `rarity must be one of: ${CARD_RARITIES.join(", ")}.` });
+                return;
+            }
+            data.rarity = rarity;
         }
 
         if (image_url !== undefined) {
