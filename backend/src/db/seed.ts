@@ -99,6 +99,131 @@ export async function seedPresets(): Promise<void> {
             console.log(`Seeded preset character: ${preset.title}`);
         }
     }
+
+    const presetCards = [
+        {
+            user_id: null,
+            title: "Rusty Shiv",
+            description: "A jagged pipe shard. Grants +4 Attack and unlocks a quick strike.",
+            effect_type: "damage",
+            value: 4,
+            rarity: "common",
+            image_url: "",
+        },
+        {
+            user_id: null,
+            title: "Tin Lid Buckler",
+            description: "Dented garbage-can armor. Grants +3 Defense.",
+            effect_type: "shield",
+            value: 3,
+            rarity: "common",
+            image_url: "",
+        },
+        {
+            user_id: null,
+            title: "Sewer Ration",
+            description: "Questionable cheese crust. Grants +15 Max HP and restores 15 HP.",
+            effect_type: "heal",
+            value: 15,
+            rarity: "common",
+            image_url: "",
+        },
+        {
+            user_id: null,
+            title: "Alley Reflexes",
+            description: "Twitchy whiskers. Grants +5% Crit Chance and first-turn initiative.",
+            effect_type: "speed",
+            value: 1,
+            rarity: "common",
+            image_url: "",
+        },
+        {
+            user_id: null,
+            title: "Venomous Fang",
+            description: "Coated in toxic runoff. Grants +7 Attack.",
+            effect_type: "damage",
+            value: 7,
+            rarity: "uncommon",
+            image_url: "",
+        },
+        {
+            user_id: null,
+            title: "Scrap Plating",
+            description: "Bolted boiler plates. Grants +5 Defense.",
+            effect_type: "shield",
+            value: 5,
+            rarity: "uncommon",
+            image_url: "",
+        },
+        {
+            user_id: null,
+            title: "Herbal Poultice",
+            description: "Moss-wrapped bandage. Grants +25 Max HP and restores 25 HP.",
+            effect_type: "heal",
+            value: 25,
+            rarity: "uncommon",
+            image_url: "",
+        },
+        {
+            user_id: null,
+            title: "Gutter Surge",
+            description: "Adrenaline spike. Grants +10% Crit Chance and first-turn initiative.",
+            effect_type: "speed",
+            value: 2,
+            rarity: "uncommon",
+            image_url: "",
+        },
+        {
+            user_id: null,
+            title: "Blighted Cleaver",
+            description: "Heavy mutant blade. Grants +12 Attack.",
+            effect_type: "damage",
+            value: 12,
+            rarity: "rare",
+            image_url: "",
+        },
+        {
+            user_id: null,
+            title: "Bunker Carapace",
+            description: "Reinforced sewer shell. Grants +8 Defense.",
+            effect_type: "shield",
+            value: 8,
+            rarity: "rare",
+            image_url: "",
+        },
+        {
+            user_id: null,
+            title: "Mutagenic Elixir",
+            description: "Glowing green vial. Grants +40 Max HP and restores 40 HP.",
+            effect_type: "heal",
+            value: 40,
+            rarity: "epic",
+            image_url: "",
+        },
+        {
+            user_id: null,
+            title: "Rat King's Wrath",
+            description: "Apex sewer fury. Grants +18 Attack.",
+            effect_type: "damage",
+            value: 18,
+            rarity: "epic",
+            image_url: "",
+        },
+    ];
+
+    for (const card of presetCards) {
+        const existingCard = await db
+            .selectFrom("cards")
+            .select("id")
+            .where("title", "=", card.title)
+            .where("user_id", "is", null)
+            .executeTakeFirst();
+
+        if (!existingCard) {
+            await db.insertInto("cards").values(card).execute();
+            console.log(`Seeded preset card: ${card.title}`);
+        }
+    }
 }
 
 async function main() {

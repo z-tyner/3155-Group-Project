@@ -11,6 +11,15 @@ import { useGame } from "../context/GameContext.js";
 import { useAudio } from "../context/AudioContext.js";
 import { DevConsole } from "../components/game/DevConsole.js";
 import { CombatActionMenu } from "../components/game/CombatActionMenu.js";
+import { CardDraftModal } from "../components/cards/CardDraftModal.js";
+import { CardItem } from "../components/cards/CardItem.js";
+import * as runApi from "../services/runApi.js";
+import {
+    addCardToDeck,
+    applyDeckToPlayer,
+    applyDraftedCardToPlayer,
+} from "../game/systems/DeckSystem.js";
+import type { Card, DraftedCard } from "../types/card.js";
 import {
     executePlayerAction,
     executeEnemyAction,
@@ -37,7 +46,7 @@ import {
     applyStatAllocation,
     type AllocatableStat,
 } from "../game/systems/ProgressionSystem.js";
-import type { PlayerBattleState, EnemyBattleState } from "../types/game.js";
+import type { PlayerBattleState, EnemyBattleState, RunWithCards } from "../types/game.js";
 import { DEFAULT_COMBAT_ACTIONS, type CombatAction } from "../types/action.js";
 import type { InventoryItem } from "../types/item.js";
 
@@ -69,6 +78,9 @@ export const PlayGamePage: React.FC = () => {
 
     const initialDepth = Math.max(1, activeRun?.level_reached || 1);
     const initialXp = activeRun?.score ?? 0;
+    const initialDeck: DraftedCard[] = (activeRun as RunWithCards | null)?.cards ?? [];
+
+    const [draftedCards, setDraftedCards] = useState<DraftedCard[]>(initialDeck);
 
     // Player battle state
     const [player, setPlayer] = useState<PlayerBattleState>(() => {
@@ -90,7 +102,7 @@ export const PlayGamePage: React.FC = () => {
         const bonusCrit = journeyConfig.statBonuses?.critBonus ?? 0;
         const totalCrit = baseCrit + bonusCrit;
 
-        return {
+        const basePlayer: PlayerBattleState = {
             characterId: selectedCharacter?.id ?? 1,
             title: selectedCharacter?.title ?? "Skreech",
             currentHp: totalHp,
@@ -104,6 +116,8 @@ export const PlayGamePage: React.FC = () => {
             acquiredActions: [...DEFAULT_COMBAT_ACTIONS],
             activeShield: 0,
         };
+
+        return applyDeckToPlayer(basePlayer, initialDeck);
     });
 
     const [currentDepth, setCurrentDepth] = useState<number>(initialDepth);
@@ -137,6 +151,13 @@ export const PlayGamePage: React.FC = () => {
     const [isPlayerTurn, setIsPlayerTurn] = useState<boolean>(true);
     const [isTransitioningWave, setIsTransitioningWave] = useState<boolean>(false);
     const [waveBanner, setWaveBanner] = useState<string | null>(null);
+    const [pendingDraft, setPendingDraft] = useState<{
+        completedLevel: number;
+        nextDepth: number;
+        currentDraft: number;
+        totalDrafts: number;
+    } | null>(null);
+    const [isDeckOpen, setIsDeckOpen] = useState<boolean>(false);
     const [isConsoleOpen, setIsConsoleOpen] = useState<boolean>(false);
     const [feedback, setFeedback] = useState<string | null>(null);
     const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
@@ -310,6 +331,79 @@ export const PlayGamePage: React.FC = () => {
         [appendLog, playSfx, spawnFloatingText]
     );
 
+    // Transition into the next depth after level completion & card drafting
+    const advanceToDepth = useCallback(
+        (nextDepth: number) => {
+            setWaveBanner(`DESCENDING TO DEPTH ${nextDepth}...`);
+            setTimeout(() => {
+                const nextEnemies = spawnWaveEnemies(
+                    nextDepth,
+                    1,
+                    journeyConfig.enemySpawnRate
+                );
+                setCurrentDepth(nextDepth);
+                setCurrentWave(1);
+                setEnemies(nextEnemies);
+                if (nextEnemies.some((e) => e.isBoss)) {
+                    playSfx(BOSS_ENTRANCE_SFX);
+                } else if (nextEnemies.some((e) => isMonsterEnemy(e))) {
+                    playSfx(MONSTER_ENTRANCE_SFX);
+                }
+                setWaveBanner(null);
+                setIsTransitioningWave(false);
+                setIsPlayerTurn(true);
+                appendLog(
+                    `Entered ${getLocationName(nextDepth)} (Depth ${nextDepth}) — Wave 1/${WAVES_PER_LEVEL}.`,
+                    "system"
+                );
+            }, 900);
+        },
+        [appendLog, journeyConfig.enemySpawnRate, playSfx]
+    );
+
+    const handlePickDraftCard = useCallback(
+        async (card: Card) => {
+            if (!pendingDraft) return;
+            playSfx("/assets/audio/sfx/menu_confirm.wav");
+
+            const nextDeck = addCardToDeck(draftedCards, card);
+            setDraftedCards(nextDeck);
+
+            const { nextPlayer, summary } = applyDraftedCardToPlayer(player, card, nextDeck);
+            setPlayer(nextPlayer);
+
+            if (activeRun && card.id > 0) {
+                try {
+                    await runApi.draftCard(activeRun.id, card.id);
+                } catch (err) {
+                    console.error("Failed to record drafted card:", err);
+                }
+            }
+
+            appendLog(`Drafted "${card.title}" (${summary})!`, "reward");
+
+            if (pendingDraft.currentDraft < pendingDraft.totalDrafts) {
+                setPendingDraft({
+                    ...pendingDraft,
+                    currentDraft: pendingDraft.currentDraft + 1,
+                });
+            } else {
+                const targetDepth = pendingDraft.nextDepth;
+                setPendingDraft(null);
+                advanceToDepth(targetDepth);
+            }
+        },
+        [activeRun, advanceToDepth, appendLog, draftedCards, pendingDraft, playSfx, player]
+    );
+
+    const handleSkipDraft = useCallback(() => {
+        if (!pendingDraft) return;
+        const targetDepth = pendingDraft.nextDepth;
+        setPendingDraft(null);
+        appendLog("Skipped remaining card draft.", "system");
+        advanceToDepth(targetDepth);
+    }, [advanceToDepth, appendLog, pendingDraft]);
+
     // Advance wave or complete level when all enemies are defeated
     const handleWaveCleared = useCallback(
         async (updatedXp: number, currentPlayerState: PlayerBattleState) => {
@@ -348,7 +442,7 @@ export const PlayGamePage: React.FC = () => {
                 return;
             }
 
-            // Final wave of the level cleared -> level completion & save progress
+            // Final wave of the level cleared -> level completion, save progress & open card draft
             playSfx("/assets/audio/sfx/stage_clear.wav");
             const wasBoss = isBossEncounter(currentDepth, currentWave);
             const playerCopy: PlayerBattleState = {
@@ -367,33 +461,18 @@ export const PlayGamePage: React.FC = () => {
             if (activeRun) {
                 await updateProgress(updatedXp, nextDepth);
                 showNotification(`✓ Progress Saved! Reached Depth ${nextDepth} (${updatedXp} XP)`);
-                appendLog(`Progress saved! Advancing to Depth ${nextDepth}.`, "reward");
+                appendLog(`Progress saved! Choose your power-up card before Depth ${nextDepth}.`, "reward");
             } else {
-                showNotification(`Depth ${currentDepth} Cleared! Advancing to Depth ${nextDepth}`);
+                showNotification(`Depth ${currentDepth} Cleared!`);
                 appendLog(`Depth ${currentDepth} cleared (offline mode — not saved).`, "system");
             }
 
-            setWaveBanner(`DEPTH ${currentDepth} CLEARED! DESCENDING TO DEPTH ${nextDepth}...`);
-
-            setTimeout(() => {
-                const nextEnemies = spawnWaveEnemies(
-                    nextDepth,
-                    1,
-                    journeyConfig.enemySpawnRate
-                );
-                setCurrentDepth(nextDepth);
-                setCurrentWave(1);
-                setEnemies(nextEnemies);
-                if (nextEnemies.some((e) => e.isBoss)) {
-                    playSfx(BOSS_ENTRANCE_SFX);
-                } else if (nextEnemies.some((e) => isMonsterEnemy(e))) {
-                    playSfx(MONSTER_ENTRANCE_SFX);
-                }
-                setWaveBanner(null);
-                setIsTransitioningWave(false);
-                setIsPlayerTurn(true);
-                appendLog(`Entered ${getLocationName(nextDepth)} (Depth ${nextDepth}) — Wave 1/${WAVES_PER_LEVEL}.`, "system");
-            }, 1400);
+            setPendingDraft({
+                completedLevel: currentDepth,
+                nextDepth,
+                currentDraft: 1,
+                totalDrafts: wasBoss ? 2 : 1,
+            });
         },
         [
             activeRun,
@@ -611,6 +690,49 @@ export const PlayGamePage: React.FC = () => {
                 />
             )}
 
+            {/* Level Clear Card Draft Modal */}
+            {pendingDraft && (
+                <CardDraftModal
+                    completedLevel={pendingDraft.completedLevel}
+                    currentDraft={pendingDraft.currentDraft}
+                    totalDrafts={pendingDraft.totalDrafts}
+                    includedCustomCardIds={journeyConfig.includedCustomCardIds ?? []}
+                    onPickCard={handlePickDraftCard}
+                    onSkipDraft={handleSkipDraft}
+                />
+            )}
+
+            {/* Active Deck Viewer Modal */}
+            {isDeckOpen && (
+                <div className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono">
+                    <div className="w-full max-w-4xl bg-[#070c0a] border-2 border-[#22352d] p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+                        <div className="flex items-center justify-between border-b border-[#1b2b23] pb-3">
+                            <h2 className="text-lg font-black uppercase tracking-wider text-[#b9f046]">
+                                Active Power-Up Deck ({draftedCards.reduce((sum, c) => sum + c.quantity, 0)})
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={() => setIsDeckOpen(false)}
+                                className="px-3 py-1 bg-black/60 border border-[#293d33] text-xs text-[#9cb19e] hover:text-white uppercase"
+                            >
+                                Close [X]
+                            </button>
+                        </div>
+                        {draftedCards.length === 0 ? (
+                            <p className="text-xs text-[#789077] py-6 text-center">
+                                No cards drafted yet. Clear a depth to draft power-up cards!
+                            </p>
+                        ) : (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                                {draftedCards.map((card) => (
+                                    <CardItem key={card.id} card={card} quantity={card.quantity} />
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
             {/* Top Utility Strip */}
             <header className="max-w-6xl w-full mx-auto flex flex-wrap justify-between items-center gap-2 text-xs tracking-widest uppercase border-b border-[#1b2b23] pb-3 mb-3">
                 <div className="flex items-center gap-2">
@@ -641,6 +763,13 @@ export const PlayGamePage: React.FC = () => {
                             CHEATS ON
                         </span>
                     )}
+                    <button
+                        type="button"
+                        onClick={() => setIsDeckOpen((prev) => !prev)}
+                        className="px-2.5 py-1 bg-[#14201c] border border-[#293d33] hover:border-[#b9f046] hover:text-[#b9f046] text-[10px] font-bold uppercase"
+                    >
+                        🃏 DECK ({draftedCards.reduce((sum, c) => sum + c.quantity, 0)})
+                    </button>
                     <button
                         type="button"
                         onClick={handleSimulateStageClear}

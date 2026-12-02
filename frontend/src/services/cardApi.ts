@@ -17,9 +17,13 @@ export async function getAllCards(filter?: CardFilterParams): Promise<Card[]> {
     return await apiRequest<Card[]>("/cards", { params });
 }
 
-export async function getDraftPool(count: number = 3): Promise<Card[]> {
+export async function getDraftPool(count: number = 3, includeIds?: number[]): Promise<Card[]> {
+    const params: Record<string, string | number | undefined> = { count };
+    if (includeIds !== undefined) {
+        params.include_ids = includeIds.join(",");
+    }
     return await apiRequest<Card[]>("/cards/draft", {
-        params: { count },
+        params,
     });
 }
 

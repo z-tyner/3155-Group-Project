@@ -65,10 +65,23 @@ export async function getCardById(cardId: number) {
 }
 
 // Pick random cards to offer the player after clearing a stage, weighted by rarity
-export async function getDraftPool(count: number) {
-    const cards = await db
-        .selectFrom("cards")
-        .selectAll()
+export async function getDraftPool(count: number, includedCustomIds?: number[]) {
+    let query = db.selectFrom("cards").selectAll();
+
+    if (includedCustomIds !== undefined) {
+        if (includedCustomIds.length > 0) {
+            query = query.where((eb) =>
+                eb.or([
+                    eb("user_id", "is", null),
+                    eb("id", "in", includedCustomIds),
+                ])
+            );
+        } else {
+            query = query.where("user_id", "is", null);
+        }
+    }
+
+    const cards = await query
         .orderBy(
             sql`-ln(greatest(random(), 1e-9)) / (CASE rarity WHEN 'common' THEN 1.0 WHEN 'uncommon' THEN 0.55 WHEN 'rare' THEN 0.25 WHEN 'epic' THEN 0.10 ELSE 1.0 END)`
         )

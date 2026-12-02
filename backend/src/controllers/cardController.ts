@@ -130,7 +130,7 @@ export async function getAllCards(req: Request, res: Response, next: NextFunctio
     }
 }
 
-// Retrieve random cards to offer after a stage clear. Optional ?count= (default 3).
+// Retrieve random cards to offer after a stage clear. Optional ?count= (default 3) and ?include_ids=1,2,3.
 export async function getDraftPool(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
         let count = DEFAULT_DRAFT_COUNT;
@@ -146,7 +146,21 @@ export async function getDraftPool(req: Request, res: Response, next: NextFuncti
             count = parsed;
         }
 
-        const cards = await cardService.getDraftPool(count);
+        let includedCustomIds: number[] | undefined;
+        if (typeof req.query.include_ids === "string") {
+            const raw = req.query.include_ids.trim();
+            if (raw.length === 0) {
+                includedCustomIds = [];
+            } else {
+                const parsedIds = raw
+                    .split(",")
+                    .map((s) => parseId(s.trim()))
+                    .filter((id): id is number => id !== null);
+                includedCustomIds = parsedIds;
+            }
+        }
+
+        const cards = await cardService.getDraftPool(count, includedCustomIds);
         res.status(200).json(cards);
     } catch (error) {
         next(error);
