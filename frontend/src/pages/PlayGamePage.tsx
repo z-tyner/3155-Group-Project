@@ -5,7 +5,7 @@
  * floating combat text, battle log, and automatic progress saving on level completion.
  */
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useGame } from "../context/GameContext.js";
 import { useAudio } from "../context/AudioContext.js";
@@ -168,6 +168,14 @@ export const PlayGamePage: React.FC = () => {
             tone: "system",
         },
     ]);
+
+    const excludedDraftCardIds = useMemo(
+        () =>
+            draftedCards
+                .filter((c) => c.effect_type === "damage" || c.effect_type === "shield")
+                .map((c) => c.id),
+        [draftedCards]
+    );
 
     const logEndRef = useRef<HTMLDivElement>(null);
 
@@ -697,6 +705,7 @@ export const PlayGamePage: React.FC = () => {
                     currentDraft={pendingDraft.currentDraft}
                     totalDrafts={pendingDraft.totalDrafts}
                     includedCustomCardIds={journeyConfig.includedCustomCardIds ?? []}
+                    excludeCardIds={excludedDraftCardIds}
                     onPickCard={handlePickDraftCard}
                     onSkipDraft={handleSkipDraft}
                 />

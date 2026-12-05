@@ -160,7 +160,18 @@ export async function getDraftPool(req: Request, res: Response, next: NextFuncti
             }
         }
 
-        const cards = await cardService.getDraftPool(count, includedCustomIds);
+        let excludedIds: number[] | undefined;
+        if (typeof req.query.exclude_ids === "string") {
+            const rawExclude = req.query.exclude_ids.trim();
+            if (rawExclude.length > 0) {
+                excludedIds = rawExclude
+                    .split(",")
+                    .map((s) => parseId(s.trim()))
+                    .filter((id): id is number => id !== null);
+            }
+        }
+
+        const cards = await cardService.getDraftPool(count, includedCustomIds, excludedIds);
         res.status(200).json(cards);
     } catch (error) {
         next(error);

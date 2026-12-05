@@ -65,7 +65,11 @@ export async function getCardById(cardId: number) {
 }
 
 // Pick random cards to offer the player after clearing a stage, weighted by rarity
-export async function getDraftPool(count: number, includedCustomIds?: number[]) {
+export async function getDraftPool(
+    count: number,
+    includedCustomIds?: number[],
+    excludedIds?: number[]
+) {
     let query = db.selectFrom("cards").selectAll();
 
     if (includedCustomIds !== undefined) {
@@ -79,6 +83,10 @@ export async function getDraftPool(count: number, includedCustomIds?: number[]) 
         } else {
             query = query.where("user_id", "is", null);
         }
+    }
+
+    if (excludedIds !== undefined && excludedIds.length > 0) {
+        query = query.where("id", "not in", excludedIds);
     }
 
     const cards = await query

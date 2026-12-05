@@ -15,6 +15,7 @@ interface CardDraftModalProps {
     currentDraft: number;
     totalDrafts: number;
     includedCustomCardIds: number[];
+    excludeCardIds?: number[];
     onPickCard: (card: Card) => void;
     onSkipDraft: () => void;
 }
@@ -24,6 +25,7 @@ export const CardDraftModal: React.FC<CardDraftModalProps> = ({
     currentDraft,
     totalDrafts,
     includedCustomCardIds,
+    excludeCardIds = [],
     onPickCard,
     onSkipDraft,
 }) => {
@@ -35,18 +37,18 @@ export const CardDraftModal: React.FC<CardDraftModalProps> = ({
         setLoading(true);
 
         cardApi
-            .getDraftPool(3, includedCustomCardIds)
+            .getDraftPool(3, includedCustomCardIds, excludeCardIds)
             .then((cards) => {
                 if (!mounted) return;
                 if (Array.isArray(cards) && cards.length > 0) {
                     setOptions(cards);
                 } else {
-                    setOptions(pickFallbackDraftCards(3));
+                    setOptions(pickFallbackDraftCards(3, excludeCardIds));
                 }
             })
             .catch(() => {
                 if (mounted) {
-                    setOptions(pickFallbackDraftCards(3));
+                    setOptions(pickFallbackDraftCards(3, excludeCardIds));
                 }
             })
             .finally(() => {
@@ -56,7 +58,7 @@ export const CardDraftModal: React.FC<CardDraftModalProps> = ({
         return () => {
             mounted = false;
         };
-    }, [completedLevel, currentDraft, includedCustomCardIds]);
+    }, [completedLevel, currentDraft, includedCustomCardIds, excludeCardIds]);
 
     const handleSelect = useCallback(
         (card: Card) => {
