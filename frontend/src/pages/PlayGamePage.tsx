@@ -828,8 +828,8 @@ export const PlayGamePage: React.FC = () => {
                         backgroundRepeat: "no-repeat",
                     }}
                 >
-                    {/* Arena Floor Horizon Line */}
-                    <div className="absolute inset-x-0 bottom-0 h-[36%] bg-gradient-to-t from-[#060a08] via-[#0c1713] to-transparent border-t border-[#182821] pointer-events-none" />
+                    {/* Arena Floor Gradient Overlay */}
+                    <div className="absolute inset-x-0 bottom-0 h-[36%] bg-gradient-to-t from-[#060a08]/90 via-[#0c1713]/40 to-transparent pointer-events-none" />
 
                     {/* TOP-LEFT HUD: Health Bar, Level/Wave Progress Bar, XP Bar & Level Indicator */}
                     <div className="absolute top-3 left-3 md:top-4 md:left-4 z-20 pointer-events-none">

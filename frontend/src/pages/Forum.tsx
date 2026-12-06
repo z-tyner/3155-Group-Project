@@ -3,16 +3,19 @@
  * @description Displays forum posts and allows users to browse discussions.
  */
 
-import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState, useCallback } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.js";
+import { useAudio } from "../context/AudioContext.js";
 import { apiRequest } from "../services/api.js";
 import * as postApi from "../services/postApi.js";
 import type { Post } from "../types/post.js";
 import type { User } from "../types/user.js";
 
 export const Forum: React.FC = () => {
+    const navigate = useNavigate();
     const { isAuthenticated } = useAuth();
+    const { playSfx } = useAudio();
 
     const [posts, setPosts] = useState<Post[]>([]);
     const [usernames, setUsernames] = useState<Record<number, string>>({});
@@ -21,6 +24,27 @@ export const Forum: React.FC = () => {
     const [selectedAuthor, setSelectedAuthor] = useState<string>("all");
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
+
+    const handleBack = useCallback(() => {
+        playSfx("/assets/audio/sfx/ui_back.wav");
+        navigate("/");
+    }, [navigate, playSfx]);
+
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                const activeTag = document.activeElement?.tagName;
+                if (activeTag === "INPUT" || activeTag === "SELECT") {
+                    (document.activeElement as HTMLElement).blur();
+                    return;
+                }
+                e.preventDefault();
+                handleBack();
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [handleBack]);
 
     useEffect(() => {
         let isActive = true;
@@ -51,12 +75,12 @@ export const Forum: React.FC = () => {
 
                             return {
                                 id: userId,
-                                username: response.user.username
+                                username: response.user.username,
                             };
                         } catch {
                             return {
                                 id: userId,
-                                username: `User #${userId}`
+                                username: `User #${userId}`,
                             };
                         }
                     })
@@ -93,112 +117,174 @@ export const Forum: React.FC = () => {
         };
     }, []);
 
-    // Filter posts based on the search term.
-    const filteredPosts = posts.filter((post) => {
-        const search = searchTerm.toLowerCase();
+    // Filter and sort posts
+    const filteredPosts = posts
+        .filter((post) => {
+            const search = searchTerm.toLowerCase();
 
-        const matchesSearch =
-            post.title.toLowerCase().includes(search) ||
-            post.content.toLowerCase().includes(search);
+            const matchesSearch =
+                post.title.toLowerCase().includes(search) ||
+                post.content.toLowerCase().includes(search);
 
-        const matchesAuthor =
-            selectedAuthor === "all" ||
-            post.user_id.toString() === selectedAuthor;
+            const matchesAuthor =
+                selectedAuthor === "all" ||
+                post.user_id.toString() === selectedAuthor;
 
-        return matchesSearch && matchesAuthor;
-    })
-    .sort((a, b) => {
-        if (sortOrder === "oldest") {
-            return new Date(a.created_at).getTime() -
-                new Date(b.created_at).getTime();
-        }
+            return matchesSearch && matchesAuthor;
+        })
+        .sort((a, b) => {
+            if (sortOrder === "oldest") {
+                return (
+                    new Date(a.created_at).getTime() -
+                    new Date(b.created_at).getTime()
+                );
+            }
 
-        return new Date(b.created_at).getTime() -
-            new Date(a.created_at).getTime();
-    });
+            return (
+                new Date(b.created_at).getTime() -
+                new Date(a.created_at).getTime()
+            );
+        });
 
     return (
-        <div className="min-h-screen bg-black text-white p-10 font-mono">
-            <Link
-                to="/"
-                className="text-ratGreen hover:underline mb-6 inline-block"
-            >
-                ← BACK TO MAIN MENU
-            </Link>
+        <div
+            className="min-h-screen bg-[#070c0a] text-[#b6c7b5] flex flex-col justify-between p-6 md:p-10 select-none overflow-x-hidden"
+            style={{ fontFamily: `'Courier New', Courier, monospace, 'Press Start 2P'` }}
+        >
+            {/* Background Atmosphere Layer */}
+            <div
+                className="fixed inset-0 pointer-events-none opacity-20 bg-cover bg-center"
+                style={{
+                    backgroundImage: `url("/assets/backgrounds/mainmenu_background.jpg")`,
+                    backgroundColor: "#070c0a",
+                }}
+            />
 
-            <h1 className="text-3xl font-bold text-ratGreen mb-2">
-                SEWER FORUMS
-            </h1>
+            {/* CRT scanlines effect */}
+            <div
+                className="fixed inset-0 pointer-events-none opacity-25"
+                style={{
+                    background:
+                        "linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.4) 50%)",
+                    backgroundSize: "100% 4px",
+                }}
+            />
 
-            <p className="text-slate-400 mb-8">
-                Discuss strategies, trade tips, and read burrow announcements.
-            </p>
+            {/* Header: [ ESC ] Back & Tag */}
+            <header className="relative z-10 flex justify-between items-center text-xs tracking-widest uppercase">
+                <button
+                    type="button"
+                    onClick={handleBack}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-black/60 border border-[#2b3a2a] text-[#789077] hover:text-[#b9f046] hover:border-[#b9f046] transition-colors"
+                >
+                    <span>[ ESC ]</span>
+                    <span>BACK</span>
+                </button>
 
-            <div className="max-w-3xl">
-                <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-xl font-bold">
-                        RECENT DISCUSSIONS
-                    </h2>
-
-                    {isAuthenticated && (
-                        <Link
-                            to="/forum/create"
-                            className="bg-ratGreen text-black px-4 py-2 font-bold hover:bg-green-400"
-                        >
-                            + CREATE POST
-                        </Link>
-                    )}
+                <div className="flex items-center gap-2 text-[#789077] bg-black/60 px-3 py-1.5 border border-[#2b3a2a]">
+                    <span className="inline-block w-2 h-2 rounded-full bg-[#b9f046] animate-pulse" />
+                    <span>SOCIAL & FORUMS</span>
                 </div>
+            </header>
 
-                <input
-                    type="text"
-                    value={searchTerm}
-                    onChange={(event) => setSearchTerm(event.target.value)}
-                    placeholder="Search posts by title or content..."
-                    className="w-full bg-slate-900 border border-slate-700 p-3 text-white mb-6 focus:border-ratGreen outline-none"
-                />
-
-                <select
-                    value={selectedAuthor}
-                    onChange={(event) => setSelectedAuthor(event.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 p-3 text-white mb-6 focus:border-ratGreen outline-none"
-                >
-                    <option value="all">All Authors</option>
-
-                    {Object.entries(usernames).map(([userId, username]) => (
-                        <option key={userId} value={userId}>
-                            {username}
-                        </option>
-                    ))}
-                </select>
-
-                <select
-                    value={sortOrder}
-                    onChange={(event) => setSortOrder(event.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 p-3 text-white mb-6 focus:border-ratGreen outline-none"
-                >
-                    <option value="newest">Newest First</option>
-                    <option value="oldest">Oldest First</option>
-                </select>
-
-                {loading && (
-                    <p className="text-slate-400">
-                        Loading forum posts...
+            {/* Main Content */}
+            <main className="relative z-10 flex-1 flex flex-col max-w-4xl mx-auto w-full my-6 space-y-6">
+                {/* Page Header Titles */}
+                <section className="text-center">
+                    <h1 className="text-3xl md:text-5xl font-black tracking-wider text-[#b9f046] uppercase drop-shadow-[0_2px_10px_rgba(185,240,70,0.3)]">
+                        Sewer Forums
+                    </h1>
+                    <p className="text-xs md:text-sm text-[#789077] mt-2 tracking-widest uppercase">
+                        Discuss strategies, trade tips, and read burrow announcements.
                     </p>
+                </section>
+
+                {/* Controls & Filter Bar */}
+                <section className="bg-[#0c1613]/90 border-2 border-[#22352d] shadow-[0_0_25px_rgba(0,0,0,0.6)] p-5 space-y-4 relative">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#182620] pb-4">
+                        <div className="flex items-center gap-3">
+                            <h2 className="text-sm md:text-base font-bold uppercase tracking-widest text-white">
+                                Recent Discussions
+                            </h2>
+                            <span className="px-2 py-0.5 bg-[#14201c] border border-[#293d33] text-[#b9f046] text-[10px] font-bold tracking-widest">
+                                {filteredPosts.length} POSTS
+                            </span>
+                        </div>
+
+                        {isAuthenticated ? (
+                            <Link
+                                to="/forum/create"
+                                onClick={() => playSfx("/assets/audio/sfx/menu_confirm.wav")}
+                                className="px-4 py-2 bg-[#b9f046] text-black text-xs font-bold uppercase tracking-wider hover:bg-[#d2ff6b] shadow-[0_0_15px_rgba(185,240,70,0.25)] transition-colors"
+                            >
+                                + CREATE POST
+                            </Link>
+                        ) : (
+                            <Link
+                                to="/login"
+                                className="px-4 py-2 bg-[#14201c] border border-[#293d33] text-[#9cb19e] hover:border-[#b9f046] hover:text-[#b9f046] text-xs font-bold uppercase tracking-wider transition-colors"
+                            >
+                                LOG IN TO POST
+                            </Link>
+                        )}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                        <input
+                            type="text"
+                            value={searchTerm}
+                            onChange={(event) => setSearchTerm(event.target.value)}
+                            placeholder="Search posts by title or content..."
+                            className="md:col-span-6 bg-[#08100e] border border-[#22352d] px-3.5 py-2.5 text-xs text-white placeholder-[#556b5a] focus:border-[#b9f046] outline-none transition-colors"
+                        />
+
+                        <select
+                            value={selectedAuthor}
+                            onChange={(event) => setSelectedAuthor(event.target.value)}
+                            className="md:col-span-3 bg-[#08100e] border border-[#22352d] px-3 py-2.5 text-xs text-[#b6c7b5] focus:border-[#b9f046] outline-none transition-colors uppercase tracking-wider"
+                        >
+                            <option value="all">All Authors</option>
+                            {Object.entries(usernames).map(([userId, username]) => (
+                                <option key={userId} value={userId}>
+                                    {username}
+                                </option>
+                            ))}
+                        </select>
+
+                        <select
+                            value={sortOrder}
+                            onChange={(event) => setSortOrder(event.target.value)}
+                            className="md:col-span-3 bg-[#08100e] border border-[#22352d] px-3 py-2.5 text-xs text-[#b6c7b5] focus:border-[#b9f046] outline-none transition-colors uppercase tracking-wider"
+                        >
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                        </select>
+                    </div>
+                </section>
+
+                {/* Posts Feed */}
+                {loading && (
+                    <div className="text-center py-16 text-[#8ca872] tracking-widest text-xs uppercase animate-pulse">
+                        [ TUNING INTO BURROW TRANSMISSIONS... ]
+                    </div>
                 )}
 
                 {error && (
-                    <p className="text-red-400">
-                        Error: {error}
-                    </p>
+                    <div className="p-5 bg-red-950/70 border border-red-600 text-red-200 text-xs tracking-wider">
+                        ERROR: {error}
+                    </div>
                 )}
 
                 {!loading && !error && filteredPosts.length === 0 && (
-                    <div className="p-6 bg-slate-900 border border-slate-700 text-center">
-                        <p className="text-slate-400">
+                    <div className="p-10 bg-[#0c1613]/90 border-2 border-[#22352d] text-center space-y-3">
+                        <div className="text-3xl">📜</div>
+                        <h3 className="text-sm font-bold text-white uppercase tracking-widest">
+                            No Transmissions Found
+                        </h3>
+                        <p className="text-xs text-[#789077]">
                             {posts.length === 0
                                 ? "No posts found. Start the discussion!"
-                                : "No posts match your search or filters."}
+                                : "No posts match your current search or author filter."}
                         </p>
                     </div>
                 )}
@@ -206,44 +292,56 @@ export const Forum: React.FC = () => {
                 {!loading && !error && filteredPosts.length > 0 && (
                     <div className="space-y-4">
                         {filteredPosts.map((post) => (
-                            <div
+                            <article
                                 key={post.id}
-                                className="p-5 bg-slate-900 border border-slate-700 hover:border-ratGreen"
+                                className="p-5 bg-[#0c1613]/90 border-2 border-[#22352d] hover:border-[#b9f046] shadow-[0_0_20px_rgba(0,0,0,0.45)] transition-colors group"
                             >
-                                <Link
-                                    to={`/forum/${post.id}`}
-                                    className="text-lg font-bold text-ratGreen hover:underline"
-                                >
-                                    {post.title}
-                                </Link>
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                    <Link
+                                        to={`/forum/${post.id}`}
+                                        className="text-base md:text-lg font-black text-[#b9f046] group-hover:text-[#d2ff6b] tracking-wide uppercase hover:underline"
+                                    >
+                                        {post.title}
+                                    </Link>
 
-                                <p className="text-sm text-slate-400 mt-2">
-                                    Posted by{" "}
-                                    {usernames[post.user_id] ??
-                                        `User #${post.user_id}`}
-                                </p>
+                                    <span className="text-[10px] text-[#789077] bg-[#08100e] border border-[#182620] px-2.5 py-1 uppercase tracking-widest">
+                                        {new Date(post.created_at).toLocaleDateString()}
+                                    </span>
+                                </div>
 
-                                <p className="text-xs text-slate-500 mt-1">
-                                    {new Date(post.created_at).toLocaleString()}
-                                </p>
+                                <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#789077] mt-2">
+                                    <span className="text-[#9cb19e] font-bold">
+                                        @{usernames[post.user_id] ?? `User #${post.user_id}`}
+                                    </span>
+                                    <span>•</span>
+                                    <span>{new Date(post.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                                </div>
 
-                                <p className="text-sm text-slate-300 mt-3 whitespace-pre-wrap">
-                                    {post.content.length > 200
-                                        ? `${post.content.substring(0, 200)}...`
+                                <p className="text-xs md:text-sm text-[#b6c7b5] mt-3 leading-relaxed whitespace-pre-wrap select-text border-t border-[#182620] pt-3">
+                                    {post.content.length > 220
+                                        ? `${post.content.substring(0, 220)}...`
                                         : post.content}
                                 </p>
 
-                                <Link
-                                    to={`/forum/${post.id}`}
-                                    className="inline-block text-sm text-ratGreen hover:underline mt-4"
-                                >
-                                    VIEW DISCUSSION →
-                                </Link>
-                            </div>
+                                <div className="mt-4 flex justify-end">
+                                    <Link
+                                        to={`/forum/${post.id}`}
+                                        className="px-3.5 py-1.5 bg-[#14201c] border border-[#293d33] text-[#b9f046] group-hover:bg-[#b9f046] group-hover:text-black text-xs font-bold uppercase tracking-wider transition-colors"
+                                    >
+                                        VIEW DISCUSSION →
+                                    </Link>
+                                </div>
+                            </article>
                         ))}
                     </div>
                 )}
-            </div>
+            </main>
+
+            {/* Bottom Footer */}
+            <footer className="relative z-10 flex justify-between items-center text-[10px] text-[#556b5a] tracking-widest uppercase">
+                <span>[ ESC ] RETURN TO MENU</span>
+                <span>ONE SEWER. ONE CROWN.</span>
+            </footer>
         </div>
     );
 };

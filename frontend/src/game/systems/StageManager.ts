@@ -366,31 +366,50 @@ export function isMonsterEnemy(enemy: Pick<EnemyBattleState, "name" | "isBoss">)
     return entry?.category === "monster";
 }
 
-function getBaseSpawnCount(spawnRate: EnemySpawnRate): number {
+function getWaveEnemyCount(level: number, spawnRate: EnemySpawnRate): number {
+    const safeLevel = Math.max(1, level);
+    const formulaCount = safeLevel + Math.floor(Math.pow(safeLevel - 1, 2) / 6);
+
     switch (spawnRate) {
         case "low":
-            return 1;
+            return Math.max(1, Math.floor(formulaCount * 0.75));
         case "swarm":
-            return 3;
+            return Math.ceil(formulaCount * 1.25);
         case "horde":
-            return 4;
+            return Math.ceil(formulaCount * 1.5);
         case "normal":
         default:
-            return 2;
+            return Math.max(1, formulaCount);
     }
+}
+
+function getScaledEnemyWeight(entry: EnemyPoolEntry, level: number): number {
+    const safeLevel = Math.max(1, level);
+    if (entry.minLevel <= 1) {
+        // Early-game enemies become rarer as dungeon depth increases
+        return Math.max(4, entry.weight - (safeLevel - 1) * 6);
+    }
+    // Stronger enemies scale up in frequency as levels progress beyond their unlock depth
+    const levelsAboveMin = Math.max(0, safeLevel - entry.minLevel);
+    const tierBoost = entry.category === "monster" ? 13 : 10;
+    return entry.weight + levelsAboveMin * tierBoost;
 }
 
 function pickWeightedEnemy(level: number): EnemyPoolEntry {
     const eligible = ENEMY_POOL.filter((entry) => level >= entry.minLevel);
     const pool = eligible.length > 0 ? eligible : [ENEMY_POOL[0]];
-    const totalWeight = pool.reduce((sum, entry) => sum + entry.weight, 0);
+    const weightedPool = pool.map((entry) => ({
+        entry,
+        dynamicWeight: getScaledEnemyWeight(entry, level),
+    }));
+    const totalWeight = weightedPool.reduce((sum, item) => sum + item.dynamicWeight, 0);
 
     let roll = Math.random() * totalWeight;
-    for (const entry of pool) {
-        roll -= entry.weight;
-        if (roll <= 0) return entry;
+    for (const item of weightedPool) {
+        roll -= item.dynamicWeight;
+        if (roll <= 0) return item.entry;
     }
-    return pool[0];
+    return weightedPool[0].entry;
 }
 
 function scaleEnemyTemplate(
@@ -463,9 +482,7 @@ export function spawnWaveEnemies(
         return enemies;
     }
 
-    const baseCount = getBaseSpawnCount(spawnRate);
-    const waveBonus = safeWave >= WAVES_PER_LEVEL && baseCount < 4 ? 1 : 0;
-    const count = Math.min(6, baseCount + waveBonus);
+    const count = getWaveEnemyCount(safeLevel, spawnRate);
 
     const enemies: EnemyBattleState[] = [];
     for (let i = 0; i < count; i++) {
