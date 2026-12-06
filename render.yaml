@@ -9,8 +9,7 @@ services:
     name: rat-game
     runtime: node
     plan: free
-    buildCommand: npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend
-    startCommand: npm run migrate --prefix backend && npm run seed --prefix backend && npm start --prefix backend
+    buildCommand: npm install --include=dev --prefix backend && npm run build --prefix backend && npm install --include=dev --prefix frontend && npm run build --prefix frontend    startCommand: npm run migrate --prefix backend && npm run seed --prefix backend && npm start --prefix backend
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
