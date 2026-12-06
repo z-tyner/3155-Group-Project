@@ -1,15 +1,22 @@
 /**
  * @file AudioController.ts
- * @description Audio controller managing Web Audio / HTML5 Audio playback for .wav music tracks (main menu theme, per-level exploration themes, monster battle themes, boss battle themes) and sound effects, including volume attenuation, track looping, and cross-fading.
+ * @description Audio controller managing HTML5 Audio playback for .wav music tracks and sound effects,
+ * with race-safe track switching (preventing overlapping music) and pooled/throttled SFX playback.
  */
 
 export class AudioController {
     private currentMusic: HTMLAudioElement | null = null;
     private currentMusicSrc: string | null = null;
+    private musicGeneration: number = 0;
     private masterVolume: number = 0.7;
     private musicVolume: number = 0.6;
     private sfxVolume: number = 0.8;
     private muted: boolean = false;
+
+    // Pool and throttle SFX elements to prevent memory leaks and audio thread saturation
+    private sfxCache: Map<string, HTMLAudioElement> = new Map();
+    private lastSfxPlayedAt: Map<string, number> = new Map();
+    private readonly sfxCooldownMs = 45;
 
     public setVolumes(
         masterVolume: number,
@@ -48,6 +55,7 @@ export class AudioController {
         }
 
         this.stopMusic();
+        const gen = ++this.musicGeneration;
 
         try {
             const audio = new Audio(src);
@@ -55,17 +63,37 @@ export class AudioController {
             audio.volume = this.getEffectiveMusicVolume();
             this.currentMusic = audio;
             this.currentMusicSrc = src;
-            audio.play().catch(() => {});
+
+            const playPromise = audio.play();
+            if (playPromise && typeof playPromise.then === "function") {
+                playPromise
+                    .then(() => {
+                        // If track changed or stopped while play() was resolving, immediately halt this stream
+                        if (this.musicGeneration !== gen || this.currentMusic !== audio) {
+                            try {
+                                audio.pause();
+                                audio.currentTime = 0;
+                                audio.removeAttribute("src");
+                                audio.load();
+                            } catch {}
+                        }
+                    })
+                    .catch(() => {});
+            }
         } catch {
             // Ignore autoplay or missing asset errors
         }
     }
 
     public stopMusic(): void {
+        this.musicGeneration++;
         if (this.currentMusic) {
+            const audio = this.currentMusic;
             try {
-                this.currentMusic.pause();
-                this.currentMusic.currentTime = 0;
+                audio.pause();
+                audio.currentTime = 0;
+                audio.removeAttribute("src");
+                audio.load();
             } catch {}
         }
         this.currentMusic = null;
@@ -77,8 +105,25 @@ export class AudioController {
         const vol = this.getEffectiveSfxVolume();
         if (vol <= 0) return;
 
+        const now = performance.now();
+        const lastPlayed = this.lastSfxPlayedAt.get(src) ?? 0;
+        if (now - lastPlayed < this.sfxCooldownMs) {
+            return;
+        }
+        this.lastSfxPlayedAt.set(src, now);
+
         try {
-            const audio = new Audio(src);
+            let audio = this.sfxCache.get(src);
+            if (!audio) {
+                audio = new Audio(src);
+                if (this.sfxCache.size >= 40) {
+                    const oldestKey = this.sfxCache.keys().next().value;
+                    if (oldestKey) this.sfxCache.delete(oldestKey);
+                }
+                this.sfxCache.set(src, audio);
+            } else {
+                audio.currentTime = 0;
+            }
             audio.volume = vol;
             audio.play().catch(() => {});
         } catch {

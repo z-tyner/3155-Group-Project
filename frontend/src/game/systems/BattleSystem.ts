@@ -94,6 +94,27 @@ export function executePlayerAction(
     targetEnemy.currentHp = Math.max(0, targetEnemy.currentHp - finalDamage);
     const isDefeated = targetEnemy.currentHp === 0;
 
+    // Apply lingering damage-over-time effect if enemy survived
+    let lingeringText = "";
+    if (!isDefeated && action.lingeringTurns && action.lingeringTurns > 0) {
+        const tickDmg = Math.max(3, Math.round(player.attack * (action.lingeringDamage ?? 0.35)));
+        const existingEffects = targetEnemy.lingeringEffects ? [...targetEnemy.lingeringEffects] : [];
+        const existingIdx = existingEffects.findIndex((eff) => eff.name === action.name);
+        const newEffect = {
+            name: action.name,
+            damage: tickDmg,
+            remainingTurns: action.lingeringTurns,
+            armorPiercing: isArmorPiercing,
+        };
+        if (existingIdx >= 0) {
+            existingEffects[existingIdx] = newEffect;
+        } else {
+            existingEffects.push(newEffect);
+        }
+        targetEnemy.lingeringEffects = existingEffects;
+        lingeringText = ` +${action.name} (${tickDmg}/turn for ${action.lingeringTurns}t)`;
+    }
+
     const critText = isCrit ? " Critical hit!" : "";
     const pierceText = isArmorPiercing ? " (Pierced Armor!)" : "";
 
@@ -107,7 +128,137 @@ export function executePlayerAction(
         damageDealt: finalDamage,
         shieldApplied: 0,
         targetDefeated: isDefeated,
-        logMessage: `${player.title} used ${action.name} on ${targetEnemy.name} dealing ${finalDamage} damage!${critText}${pierceText}`
+        logMessage: `${player.title} used ${action.name} on ${targetEnemy.name} dealing ${finalDamage} damage!${critText}${pierceText}${lingeringText}`
+    };
+}
+
+/**
+ * Returns indices of enemies orthogonally adjacent to `targetIdx` in the column-major arena grid.
+ */
+export function getOrthogonallyAdjacentIndices(
+    targetIdx: number,
+    totalCount: number,
+    rowsPerCol: number = 4
+): number[] {
+    if (targetIdx < 0 || targetIdx >= totalCount) return [];
+    const col = Math.floor(targetIdx / rowsPerCol);
+    const row = targetIdx % rowsPerCol;
+    const candidates: number[] = [];
+
+    // Up & Down in the same column
+    if (row > 0) candidates.push(col * rowsPerCol + (row - 1));
+    if (row + 1 < rowsPerCol && col * rowsPerCol + (row + 1) < totalCount) {
+        candidates.push(col * rowsPerCol + (row + 1));
+    }
+    // Left & Right in adjacent columns at the same row
+    if (col > 0) candidates.push((col - 1) * rowsPerCol + row);
+    if ((col + 1) * rowsPerCol + row < totalCount) {
+        candidates.push((col + 1) * rowsPerCol + row);
+    }
+
+    return candidates;
+}
+
+export interface AoeSplashHit {
+    enemyId: string;
+    enemyName: string;
+    damageDealt: number;
+    defeated: boolean;
+}
+
+/**
+ * Applies minor AoE splash damage to enemies orthogonally adjacent to the primary target.
+ */
+export function executeAoeSplash(
+    action: CombatAction,
+    player: PlayerBattleState,
+    mainDamage: number,
+    targetIdx: number,
+    enemies: EnemyBattleState[],
+    rowsPerCol: number = 4
+): AoeSplashHit[] {
+    if (action.targetType !== "adjacent_aoe" && action.targetType !== "all_enemies") {
+        return [];
+    }
+
+    const indices =
+        action.targetType === "all_enemies"
+            ? enemies.map((_, i) => i).filter((i) => i !== targetIdx)
+            : getOrthogonallyAdjacentIndices(targetIdx, enemies.length, rowsPerCol);
+
+    const splashRatio = action.aoeSplashRatio ?? 0.45;
+    const isArmorPiercing = Boolean(action.armorPiercing || player.armor_piercing);
+    const hits: AoeSplashHit[] = [];
+
+    for (const idx of indices) {
+        const adj = enemies[idx];
+        if (!adj || adj.currentHp <= 0) continue;
+
+        const rawSplash = Math.max(1, Math.round(mainDamage * splashRatio));
+        const finalSplash = calculateDamage(rawSplash, adj.defense, isArmorPiercing);
+        adj.currentHp = Math.max(0, adj.currentHp - finalSplash);
+
+        if (adj.currentHp > 0 && action.lingeringTurns && action.lingeringTurns > 0) {
+            const tickDmg = Math.max(2, Math.round(player.attack * (action.lingeringDamage ?? 0.35) * splashRatio));
+            const existing = adj.lingeringEffects ? [...adj.lingeringEffects] : [];
+            const existingIdx = existing.findIndex((eff) => eff.name === action.name);
+            const eff = {
+                name: action.name,
+                damage: tickDmg,
+                remainingTurns: action.lingeringTurns,
+                armorPiercing: isArmorPiercing,
+            };
+            if (existingIdx >= 0) existing[existingIdx] = eff;
+            else existing.push(eff);
+            adj.lingeringEffects = existing;
+        }
+
+        hits.push({
+            enemyId: adj.id,
+            enemyName: adj.name,
+            damageDealt: finalSplash,
+            defeated: adj.currentHp === 0,
+        });
+    }
+
+    return hits;
+}
+
+/**
+ * Ticks all active lingering damage-over-time effects on an enemy for one turn.
+ */
+export function tickEnemyLingeringEffects(enemy: EnemyBattleState): {
+    totalDamage: number;
+    defeated: boolean;
+    effectNames: string[];
+} {
+    if (!enemy.lingeringEffects || enemy.lingeringEffects.length === 0 || enemy.currentHp <= 0) {
+        return { totalDamage: 0, defeated: false, effectNames: [] };
+    }
+
+    let totalDamage = 0;
+    const effectNames: string[] = [];
+    const nextEffects = [];
+
+    for (const eff of enemy.lingeringEffects) {
+        const dmg = calculateDamage(eff.damage, enemy.defense, Boolean(eff.armorPiercing));
+        totalDamage += dmg;
+        effectNames.push(eff.name);
+        if (eff.remainingTurns > 1) {
+            nextEffects.push({
+                ...eff,
+                remainingTurns: eff.remainingTurns - 1,
+            });
+        }
+    }
+
+    enemy.currentHp = Math.max(0, enemy.currentHp - totalDamage);
+    enemy.lingeringEffects = nextEffects;
+
+    return {
+        totalDamage,
+        defeated: enemy.currentHp === 0,
+        effectNames,
     };
 }
 

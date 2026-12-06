@@ -85,6 +85,13 @@ export interface PlayerBattleState {
     activeShield: number; // Flat incoming damage mitigation for the current/next turn
 }
 
+export interface LingeringEffect {
+    name: string;
+    damage: number;
+    remainingTurns: number;
+    armorPiercing?: boolean;
+}
+
 export interface EnemyBattleState {
     id: string;
     name: string;
@@ -99,6 +106,7 @@ export interface EnemyBattleState {
     xpDropAmount: number;
     isBoss: boolean;
     spriteUrl: string;
+    lingeringEffects?: LingeringEffect[];
 }
 
 export interface CombatTurnResult {

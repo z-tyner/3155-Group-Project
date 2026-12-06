@@ -5,7 +5,22 @@
  */
 
 import React from "react";
-import type { Card, CardRarity, EffectType } from "../../types/card.js";
+import { getCardCategory, type Card, type CardCategory, type CardRarity, type EffectType } from "../../types/card.js";
+
+const CATEGORY_STYLES: Record<CardCategory, { label: string; badgeClass: string }> = {
+    Stat: {
+        label: "STAT",
+        badgeClass: "bg-emerald-950/90 text-emerald-300 border-emerald-500/70",
+    },
+    Action: {
+        label: "ACTION",
+        badgeClass: "bg-amber-950/90 text-amber-300 border-amber-500/70",
+    },
+    Item: {
+        label: "ITEM",
+        badgeClass: "bg-purple-950/90 text-purple-200 border-purple-400/70",
+    },
+};
 
 const EFFECT_STYLES: Record<EffectType, { label: string; icon: string; badgeClass: string }> = {
     damage: {
@@ -27,6 +42,11 @@ const EFFECT_STYLES: Record<EffectType, { label: string; icon: string; badgeClas
         label: "SPEED",
         icon: "⚡",
         badgeClass: "bg-yellow-950/80 text-yellow-300 border-yellow-500/60",
+    },
+    item: {
+        label: "ITEM",
+        icon: "🎒",
+        badgeClass: "bg-purple-950/80 text-purple-200 border-purple-500/60",
     },
 };
 
@@ -69,6 +89,8 @@ export const CardItem: React.FC<CardItemProps> = ({
     disabled = false,
 }) => {
     const effect = EFFECT_STYLES[card.effect_type] ?? EFFECT_STYLES.damage;
+    const category = getCardCategory(card);
+    const categoryStyle = CATEGORY_STYLES[category];
     const rarity = RARITY_STYLES[card.rarity ?? "common"] ?? RARITY_STYLES.common;
     const interactive = typeof onSelect === "function" && !disabled;
 
@@ -87,9 +109,14 @@ export const CardItem: React.FC<CardItemProps> = ({
         >
             {/* Top Badges */}
             <div className="flex items-center justify-between gap-2 mb-3">
-                <span className={`px-2 py-0.5 text-[9px] font-bold uppercase border ${rarity.badgeClass}`}>
-                    {rarity.label}
-                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className={`px-2 py-0.5 text-[9px] font-black uppercase border ${categoryStyle.badgeClass}`}>
+                        {categoryStyle.label}
+                    </span>
+                    <span className={`px-2 py-0.5 text-[9px] font-bold uppercase border ${rarity.badgeClass}`}>
+                        {rarity.label}
+                    </span>
+                </div>
                 {quantity && quantity > 1 ? (
                     <span className="px-2 py-0.5 bg-[#b9f046] text-black text-[10px] font-black">
                         x{quantity}

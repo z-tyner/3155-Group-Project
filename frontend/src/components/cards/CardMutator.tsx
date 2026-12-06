@@ -48,6 +48,12 @@ const EFFECT_META: Record<
         badgeClass: "bg-yellow-950/80 text-yellow-300 border-yellow-500/60",
         unit: "SPD",
     },
+    item: {
+        label: "ITEM",
+        icon: "🎒",
+        badgeClass: "bg-purple-950/80 text-purple-200 border-purple-500/60",
+        unit: "QTY",
+    },
 };
 
 const RARITY_META: Record<

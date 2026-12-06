@@ -268,7 +268,11 @@ export const NewJourneyPage: React.FC = () => {
             } else if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 handleStartJourney();
-            } else if (e.key === "Escape") {
+            } else if (e.key === "Backspace") {
+                const activeTag = document.activeElement?.tagName;
+                if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") {
+                    return;
+                }
                 e.preventDefault();
                 navigate("/");
             } else if (e.key === "c" || e.key === "C") {
@@ -324,7 +328,7 @@ export const NewJourneyPage: React.FC = () => {
                     onClick={() => navigate("/")}
                     className="flex items-center gap-2 px-3 py-1.5 bg-black/60 border border-[#2b3a2a] text-[#789077] hover:text-[#b9f046] hover:border-[#b9f046] transition-colors"
                 >
-                    <span>[ ESC ]</span>
+                    <span>[ BACKSPACE ]</span>
                     <span>BACK</span>
                 </button>
                 <div className="flex items-center gap-2 text-[#789077] bg-black/60 px-3 py-1.5 border border-[#2b3a2a]">

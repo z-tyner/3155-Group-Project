@@ -139,6 +139,8 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
                             <div className="text-[10px] text-[#9cb19e] flex flex-wrap gap-3">
                                 <span>ACC: {act.accuracy}%</span>
                                 {act.basePower !== undefined && <span>PWR: {act.basePower}x</span>}
+                                {act.targetType === "adjacent_aoe" && <span className="text-orange-300 font-bold">AOE</span>}
+                                {act.lingeringTurns && <span className="text-emerald-300 font-bold">DOT ({act.lingeringTurns}T)</span>}
                                 {act.armorPiercing && <span className="text-yellow-300">PIERCE</span>}
                                 {act.shieldAmount && <span className="text-blue-300">SHIELD: +{act.shieldAmount}</span>}
                             </div>

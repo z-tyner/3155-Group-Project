@@ -145,10 +145,10 @@ export const ContinueJourneyPage: React.FC = () => {
             } else if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 if (currentSave) handleResume();
-            } else if (e.key === "Escape") {
+            } else if (e.key === "Backspace") {
                 e.preventDefault();
                 navigate("/");
-            } else if (e.key === "Delete" || e.key === "Backspace") {
+            } else if (e.key === "Delete") {
                 if (currentSave) {
                     e.preventDefault();
                     setAbandonConfirmId((prev) => (prev === currentSave.id ? null : currentSave.id));
@@ -216,7 +216,7 @@ export const ContinueJourneyPage: React.FC = () => {
                     onClick={() => navigate("/")}
                     className="flex items-center gap-2 px-3 py-1.5 bg-black/60 border border-[#2b3a2a] text-[#789077] hover:text-[#b9f046] hover:border-[#b9f046] transition-colors"
                 >
-                    <span>[ ESC ]</span>
+                    <span>[ BACKSPACE ]</span>
                     <span>BACK</span>
                 </button>
                 <div className="flex items-center gap-2 text-[#789077] bg-black/60 px-3 py-1.5 border border-[#2b3a2a]">

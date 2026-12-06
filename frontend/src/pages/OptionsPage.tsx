@@ -12,7 +12,7 @@ const CONTROL_HINTS = [
   { keys: "↑ / ↓  or  W / S", action: "Navigate menu options" },
   { keys: "← / →  or  A / D", action: "Cycle characters & saves" },
   { keys: "ENTER / SPACE", action: "Confirm selection" },
-  { keys: "ESC", action: "Return to main menu" },
+  { keys: "BACKSPACE", action: "Return to main menu" },
 ];
 
 export const OptionsPage: React.FC = () => {
@@ -62,7 +62,11 @@ export const OptionsPage: React.FC = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Backspace") {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") {
+          return;
+        }
         e.preventDefault();
         handleBack();
       }
@@ -136,7 +140,7 @@ export const OptionsPage: React.FC = () => {
           onClick={handleBack}
           className="flex items-center gap-2 px-3 py-1.5 bg-black/60 border border-[#2b3a2a] text-[#789077] hover:text-[#b9f046] hover:border-[#b9f046] transition-colors"
         >
-          <span>[ ESC ]</span>
+          <span>[ BACKSPACE ]</span>
           <span>BACK</span>
         </button>
 
@@ -288,7 +292,7 @@ export const OptionsPage: React.FC = () => {
 
       {/* Bottom Footer */}
       <footer className="relative z-10 flex justify-between items-center text-[10px] text-[#556b5a] tracking-widest uppercase">
-        <span>[ ESC ] RETURN TO MENU</span>
+        <span>[ BACKSPACE ] RETURN TO MENU</span>
         <span>ONE SEWER. ONE CROWN.</span>
       </footer>
     </div>

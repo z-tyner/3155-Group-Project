@@ -303,6 +303,39 @@ export const FALLBACK_PRESET_CARDS: Card[] = [
         image_url: "",
         created_at: "",
     },
+    {
+        id: -27,
+        user_id: null,
+        title: "Smuggler's Stash",
+        description: "Grants a powerful uncommon or rare consumable item for combat.",
+        effect_type: "item",
+        value: 8,
+        rarity: "uncommon",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -28,
+        user_id: null,
+        title: "Alchemist's Satchel",
+        description: "Grants a rare mutagen vial, carapace, or toxic grenade.",
+        effect_type: "item",
+        value: 11,
+        rarity: "rare",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -29,
+        user_id: null,
+        title: "Royal Vault Cache",
+        description: "Grants a legendary Crown Shard (+8 ATK & +8 DEF).",
+        effect_type: "item",
+        value: 16,
+        rarity: "epic",
+        image_url: "",
+        created_at: "",
+    },
 ];
 
 /**
@@ -466,6 +499,10 @@ export function applyDraftedCardToPlayer(
             summary = `+${critGain}% CRIT`;
             break;
         }
+        case "item": {
+            summary = "Grants Powerful Item";
+            break;
+        }
     }
 
     const deckEntry = updatedDeck.find((c) => c.id === card.id);
@@ -496,4 +533,9 @@ export function pickFallbackDraftCards(count: number = 3, excludeIds: number[] =
         picked.push(pool.splice(idx, 1)[0]);
     }
     return picked;
+}
+
+export function pickItemDraftCard(): Card {
+    const itemCards = FALLBACK_PRESET_CARDS.filter((c) => c.effect_type === "item");
+    return itemCards[Math.floor(Math.random() * itemCards.length)] ?? FALLBACK_PRESET_CARDS[FALLBACK_PRESET_CARDS.length - 1];
 }

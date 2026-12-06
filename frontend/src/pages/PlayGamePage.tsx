@@ -23,6 +23,8 @@ import type { Card, DraftedCard } from "../types/card.js";
 import {
     executePlayerAction,
     executeEnemyAction,
+    executeAoeSplash,
+    tickEnemyLingeringEffects,
 } from "../game/systems/BattleSystem.js";
 import {
     WAVES_PER_LEVEL,
@@ -48,7 +50,12 @@ import {
 } from "../game/systems/ProgressionSystem.js";
 import type { PlayerBattleState, EnemyBattleState, RunWithCards } from "../types/game.js";
 import { DEFAULT_COMBAT_ACTIONS, type CombatAction } from "../types/action.js";
-import type { InventoryItem } from "../types/item.js";
+import {
+    rollRareEnemyItemDrop,
+    getPowerfulItemForCard,
+    type InventoryItem,
+    type Item,
+} from "../types/item.js";
 
 interface FloatingText {
     id: string;
@@ -185,6 +192,11 @@ export const PlayGamePage: React.FC = () => {
         [draftedCards]
     );
 
+    const includedCustomCardIds = useMemo(
+        () => journeyConfig.includedCustomCardIds ?? [],
+        [journeyConfig.includedCustomCardIds]
+    );
+
     const logEndRef = useRef<HTMLDivElement>(null);
 
     // Auto-scroll battle log
@@ -232,27 +244,53 @@ export const PlayGamePage: React.FC = () => {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [journeyConfig.cheatsEnabled]);
 
-    const appendLog = useCallback((text: string, tone: BattleLogEntry["tone"]) => {
-        setBattleLogs((prev) => [
-            ...prev.slice(-40),
-            {
-                id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                text,
-                tone,
-            },
-        ]);
-    }, []);
+    const appendLogs = useCallback(
+        (entries: { text: string; tone: BattleLogEntry["tone"] }[]) => {
+            if (entries.length === 0) return;
+            const now = Date.now();
+            setBattleLogs((prev) => [
+                ...prev.slice(-40),
+                ...entries.map((e, idx) => ({
+                    id: `${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+                    text: e.text,
+                    tone: e.tone,
+                })),
+            ]);
+        },
+        []
+    );
+
+    const appendLog = useCallback(
+        (text: string, tone: BattleLogEntry["tone"]) => {
+            appendLogs([{ text, tone }]);
+        },
+        [appendLogs]
+    );
 
     const spawnFloatingText = useCallback(
         (targetId: string, text: string, tone: FloatingText["tone"]) => {
             const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-            setFloatingTexts((prev) => [...prev, { id, targetId, text, tone }]);
+            setFloatingTexts((prev) => [...prev.slice(-14), { id, targetId, text, tone }]);
             setTimeout(() => {
                 setFloatingTexts((prev) => prev.filter((ft) => ft.id !== id));
             }, 1450);
         },
         []
     );
+
+    const grantItemToInventory = useCallback((item: Item) => {
+        setInventory((prev) => {
+            const existingIdx = prev.findIndex((entry) => entry.item.id === item.id);
+            if (existingIdx >= 0) {
+                return prev.map((entry, idx) =>
+                    idx === existingIdx
+                        ? { ...entry, quantity: entry.quantity + 1 }
+                        : entry
+                );
+            }
+            return [...prev, { item, quantity: 1 }];
+        });
+    }, []);
 
     const showNotification = useCallback((msg: string) => {
         setFeedback(msg);
@@ -301,6 +339,54 @@ export const PlayGamePage: React.FC = () => {
         appendLog(`Allocated stat point: ${label}.`, "reward");
     };
 
+    // Ref to break circular dependency between runEnemyTurn (lingering kills) and handleWaveCleared
+    const handleWaveClearedRef = useRef<
+        ((updatedXp: number, currentPlayerState: PlayerBattleState) => void) | null
+    >(null);
+
+    // Helper to award XP + roll rare item drop when an enemy is defeated
+    const processEnemyDefeat = useCallback(
+        (
+            defeatedEnemy: EnemyBattleState,
+            runningXp: number,
+            logsBatch: { text: string; tone: BattleLogEntry["tone"] }[]
+        ): number => {
+            const xpGain = calculateEnemyXpReward(
+                defeatedEnemy,
+                currentDepth,
+                journeyConfig.multipliers?.xpMultiplier ?? 1.0
+            );
+            const nextXp = awardXp(xpGain);
+            logsBatch.push({
+                text: `${defeatedEnemy.name} defeated! +${xpGain} XP`,
+                tone: "reward",
+            });
+
+            const dropMultiplier = journeyConfig.multipliers?.lootMultiplier ?? 1.0;
+            const droppedItem = rollRareEnemyItemDrop(
+                defeatedEnemy.itemDropChance * dropMultiplier,
+                currentDepth,
+                defeatedEnemy.isBoss
+            );
+            if (droppedItem) {
+                grantItemToInventory(droppedItem);
+                logsBatch.push({
+                    text: `🎁 Rare drop! ${defeatedEnemy.name} dropped ${droppedItem.name}!`,
+                    tone: "reward",
+                });
+            }
+
+            return runningXp + xpGain;
+        },
+        [
+            awardXp,
+            currentDepth,
+            grantItemToInventory,
+            journeyConfig.multipliers?.lootMultiplier,
+            journeyConfig.multipliers?.xpMultiplier,
+        ]
+    );
+
     // Trigger enemy turn sequence after player acts
     const runEnemyTurn = useCallback(
         (currentEnemies: EnemyBattleState[], currentPlayer: PlayerBattleState) => {
@@ -314,12 +400,46 @@ export const PlayGamePage: React.FC = () => {
 
             setTimeout(() => {
                 const nextPlayer: PlayerBattleState = { ...currentPlayer };
+                const enemiesCopy: EnemyBattleState[] = living.map((e) => ({
+                    ...e,
+                    lingeringEffects: e.lingeringEffects ? [...e.lingeringEffects] : undefined,
+                }));
+                const turnLogs: { text: string; tone: BattleLogEntry["tone"] }[] = [];
+                let runningXp = totalXp;
 
-                for (const enemy of living) {
+                // 1. Tick lingering damage-over-time effects
+                for (const enemy of enemiesCopy) {
+                    if (enemy.currentHp <= 0) continue;
+                    const tick = tickEnemyLingeringEffects(enemy);
+                    if (tick.totalDamage > 0) {
+                        spawnFloatingText(enemy.id, `☣ -${tick.totalDamage}`, "damage");
+                        turnLogs.push({
+                            text: `${enemy.name} took ${tick.totalDamage} lingering damage (${tick.effectNames.join(", ")}).`,
+                            tone: "player",
+                        });
+                        if (tick.defeated) {
+                            runningXp = processEnemyDefeat(enemy, runningXp, turnLogs);
+                        }
+                    }
+                }
+
+                const survivors = enemiesCopy.filter((e) => e.currentHp > 0);
+                setEnemies(survivors);
+
+                if (survivors.length === 0) {
+                    appendLogs(turnLogs);
+                    nextPlayer.activeShield = 0;
+                    setPlayer(nextPlayer);
+                    handleWaveClearedRef.current?.(runningXp, nextPlayer);
+                    return;
+                }
+
+                // 2. Surviving enemies attack
+                for (const enemy of survivors) {
                     if (nextPlayer.currentHp <= 0) break;
                     playSfx(getEnemyAttackSfx(enemy));
                     const result = executeEnemyAction(enemy, nextPlayer);
-                    appendLog(result.logMessage, "enemy");
+                    turnLogs.push({ text: result.logMessage, tone: "enemy" });
 
                     if (!result.hit) {
                         playSfx("/assets/audio/sfx/combat/miss.wav");
@@ -334,6 +454,7 @@ export const PlayGamePage: React.FC = () => {
                     }
                 }
 
+                appendLogs(turnLogs);
                 // Shield only lasts through the enemy turn
                 nextPlayer.activeShield = 0;
                 setPlayer(nextPlayer);
@@ -345,7 +466,7 @@ export const PlayGamePage: React.FC = () => {
                 }
             }, 850);
         },
-        [appendLog, playSfx, spawnFloatingText]
+        [appendLog, appendLogs, playSfx, processEnemyDefeat, spawnFloatingText, totalXp]
     );
 
     // Transition into the next depth after level completion & card drafting
@@ -396,6 +517,13 @@ export const PlayGamePage: React.FC = () => {
             const { nextPlayer, summary } = applyDraftedCardToPlayer(player, card, nextDeck);
             setPlayer(nextPlayer);
 
+            let grantedItemName: string | null = null;
+            if (card.effect_type === "item") {
+                const grantedItem = getPowerfulItemForCard(card.value, card.rarity);
+                grantItemToInventory(grantedItem);
+                grantedItemName = grantedItem.name;
+            }
+
             if (activeRun && card.id > 0) {
                 try {
                     await runApi.draftCard(activeRun.id, card.id);
@@ -404,7 +532,12 @@ export const PlayGamePage: React.FC = () => {
                 }
             }
 
-            appendLog(`Drafted "${card.title}" (${summary})!`, "reward");
+            appendLog(
+                grantedItemName
+                    ? `Drafted "${card.title}" — gained ${grantedItemName}!`
+                    : `Drafted "${card.title}" (${summary})!`,
+                "reward"
+            );
 
             if (pendingDraft.currentDraft < pendingDraft.totalDrafts) {
                 setPendingDraft({
@@ -417,7 +550,7 @@ export const PlayGamePage: React.FC = () => {
                 advanceToDepth(targetDepth);
             }
         },
-        [activeRun, advanceToDepth, appendLog, draftedCards, pendingDraft, playSfx, player]
+        [activeRun, advanceToDepth, appendLog, draftedCards, grantItemToInventory, pendingDraft, playSfx, player]
     );
 
     const handleSkipDraft = useCallback(() => {
@@ -521,12 +654,17 @@ export const PlayGamePage: React.FC = () => {
         ]
     );
 
+    handleWaveClearedRef.current = handleWaveCleared;
+
     // Handle player combat action selection
     const handleSelectAction = (action: CombatAction, targetEnemyId?: string) => {
         if (!isPlayerTurn || isTransitioningWave || player.currentHp <= 0) return;
 
         const playerCopy: PlayerBattleState = { ...player };
-        const enemiesCopy: EnemyBattleState[] = enemies.map((e) => ({ ...e }));
+        const enemiesCopy: EnemyBattleState[] = enemies.map((e) => ({
+            ...e,
+            lingeringEffects: e.lingeringEffects ? [...e.lingeringEffects] : undefined,
+        }));
 
         if (action.category === "defensive" || action.targetType === "self") {
             const result = executePlayerAction(action, playerCopy);
@@ -543,7 +681,10 @@ export const PlayGamePage: React.FC = () => {
 
         const targetEnemy = enemiesCopy[targetIdx];
         const result = executePlayerAction(action, playerCopy, targetEnemy);
-        appendLog(result.logMessage, "player");
+        const actionLogs: { text: string; tone: BattleLogEntry["tone"] }[] = [
+            { text: result.logMessage, tone: "player" },
+        ];
+        let updatedXp = totalXp;
 
         if (!result.hit) {
             playSfx("/assets/audio/sfx/combat/miss.wav");
@@ -560,19 +701,38 @@ export const PlayGamePage: React.FC = () => {
                 result.crit ? `CRIT! -${result.damageDealt}` : `-${result.damageDealt}`,
                 result.crit ? "crit" : "damage"
             );
+
+            if (result.targetDefeated) {
+                updatedXp = processEnemyDefeat(targetEnemy, updatedXp, actionLogs);
+            }
+
+            // Apply AoE splash damage to orthogonally adjacent enemies if applicable
+            if (action.targetType === "adjacent_aoe" || action.targetType === "all_enemies") {
+                const splashHits = executeAoeSplash(
+                    action,
+                    playerCopy,
+                    result.damageDealt,
+                    targetIdx,
+                    enemiesCopy,
+                    MAX_ROWS_PER_COLUMN
+                );
+                for (const splash of splashHits) {
+                    spawnFloatingText(splash.enemyId, `-${splash.damageDealt} AOE`, "damage");
+                    actionLogs.push({
+                        text: `↳ Splash hit ${splash.enemyName} for ${splash.damageDealt} damage!`,
+                        tone: "player",
+                    });
+                    if (splash.defeated) {
+                        const defeatedSplash = enemiesCopy.find((e) => e.id === splash.enemyId);
+                        if (defeatedSplash) {
+                            updatedXp = processEnemyDefeat(defeatedSplash, updatedXp, actionLogs);
+                        }
+                    }
+                }
+            }
         }
 
-        let updatedXp = totalXp;
-        if (result.targetDefeated) {
-            const xpGain = calculateEnemyXpReward(
-                targetEnemy,
-                currentDepth,
-                journeyConfig.multipliers?.xpMultiplier ?? 1.0
-            );
-            updatedXp = awardXp(xpGain);
-            appendLog(`${targetEnemy.name} defeated! +${xpGain} XP`, "reward");
-        }
-
+        appendLogs(actionLogs);
         const remainingEnemies = enemiesCopy.filter((e) => e.currentHp > 0);
         setEnemies(remainingEnemies);
         setPlayer(playerCopy);
@@ -603,24 +763,33 @@ export const PlayGamePage: React.FC = () => {
             playerCopy.activeShield += itemEntry.item.value;
             spawnFloatingText("player", `+${itemEntry.item.value} SHIELD`, "shield");
             appendLog(`Used ${itemEntry.item.name}, gaining +${itemEntry.item.value} shield.`, "player");
+        } else if (itemEntry.item.effect_type === "buff") {
+            const atkBoost = itemEntry.item.value;
+            playerCopy.attack += atkBoost;
+            if (itemEntry.item.id === 109) {
+                playerCopy.defense += atkBoost;
+                spawnFloatingText("player", `+${atkBoost} ATK/DEF`, "heal");
+                appendLog(`Used ${itemEntry.item.name}, gaining +${atkBoost} ATK and +${atkBoost} DEF!`, "reward");
+            } else {
+                playerCopy.crit_chance = Math.min(100, playerCopy.crit_chance + 8);
+                spawnFloatingText("player", `+${atkBoost} ATK +8% CRIT`, "heal");
+                appendLog(`Used ${itemEntry.item.name}, gaining +${atkBoost} ATK and +8% CRIT!`, "reward");
+            }
         } else if (itemEntry.item.effect_type === "damage") {
             if (enemiesCopy.length > 0) {
                 const target = enemiesCopy[0];
                 target.currentHp = Math.max(0, target.currentHp - itemEntry.item.value);
                 spawnFloatingText(target.id, `-${itemEntry.item.value}`, "damage");
-                appendLog(
-                    `Threw ${itemEntry.item.name} dealing ${itemEntry.item.value} true damage to ${target.name}!`,
-                    "player"
-                );
+                const itemLogs: { text: string; tone: BattleLogEntry["tone"] }[] = [
+                    {
+                        text: `Threw ${itemEntry.item.name} dealing ${itemEntry.item.value} true damage to ${target.name}!`,
+                        tone: "player",
+                    },
+                ];
                 if (target.currentHp === 0) {
-                    const xpGain = calculateEnemyXpReward(
-                        target,
-                        currentDepth,
-                        journeyConfig.multipliers?.xpMultiplier ?? 1.0
-                    );
-                    updatedXp = awardXp(xpGain);
-                    appendLog(`${target.name} defeated! +${xpGain} XP`, "reward");
+                    updatedXp = processEnemyDefeat(target, updatedXp, itemLogs);
                 }
+                appendLogs(itemLogs);
                 enemiesCopy = enemiesCopy.filter((e) => e.currentHp > 0);
             }
         }
@@ -731,7 +900,7 @@ export const PlayGamePage: React.FC = () => {
                     completedLevel={pendingDraft.completedLevel}
                     currentDraft={pendingDraft.currentDraft}
                     totalDrafts={pendingDraft.totalDrafts}
-                    includedCustomCardIds={journeyConfig.includedCustomCardIds ?? []}
+                    includedCustomCardIds={includedCustomCardIds}
                     excludeCardIds={excludedDraftCardIds}
                     onPickCard={handlePickDraftCard}
                     onSkipDraft={handleSkipDraft}
@@ -1060,6 +1229,11 @@ export const PlayGamePage: React.FC = () => {
                                                         {enemy.isBoss && (
                                                             <span className="text-[8px] text-red-300 font-bold uppercase tracking-wider mt-0.5">
                                                                 BOSS
+                                                            </span>
+                                                        )}
+                                                        {enemy.lingeringEffects && enemy.lingeringEffects.length > 0 && (
+                                                            <span className="text-[8px] text-emerald-300 font-bold">
+                                                                ☣ {Math.max(...enemy.lingeringEffects.map((e) => e.remainingTurns))}T
                                                             </span>
                                                         )}
                                                     </div>

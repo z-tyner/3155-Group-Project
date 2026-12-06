@@ -4,7 +4,7 @@
  */
 
 export type ActionCategory = "offensive" | "defensive" | "buff";
-export type TargetType = "single_enemy" | "all_enemies" | "self";
+export type TargetType = "single_enemy" | "all_enemies" | "adjacent_aoe" | "self";
 export type ActionSource = "innate" | "level_reward" | "card";
 
 export interface CombatAction {
@@ -18,6 +18,9 @@ export interface CombatAction {
     armorPiercing?: boolean; // Bypasses enemy defense reduction formula
     critChanceBonus?: number; // Added to player's base critical hit %
     shieldAmount?: number; // Flat damage mitigation buffer for the next turn
+    lingeringDamage?: number; // Attack multiplier applied each turn for lingeringTurns
+    lingeringTurns?: number; // Number of turns lingering damage persists
+    aoeSplashRatio?: number; // Fraction of main damage dealt to orthogonally adjacent enemies
     source: ActionSource; // Innate character action, unlocked via level completion, or acquired from power-up card
     unlockLevel?: number; // The level completion that rewards this action (e.g., 1, 6, 8, etc.)
 }
@@ -77,6 +80,59 @@ export const LEVEL_REWARD_ACTIONS: CombatAction[] = [
         armorPiercing: true,
         source: "level_reward",
         unlockLevel: 2
+    },
+    {
+        id: "action_plague_bite",
+        name: "Plague Bite",
+        description: "A venomous bite that inflicts lingering poison damage for 3 turns.",
+        category: "offensive",
+        targetType: "single_enemy",
+        basePower: 0.8,
+        accuracy: 92,
+        lingeringDamage: 0.35,
+        lingeringTurns: 3,
+        armorPiercing: true,
+        source: "level_reward",
+        unlockLevel: 2
+    },
+    {
+        id: "action_sewer_cleave",
+        name: "Sewer Cleave",
+        description: "Strikes one enemy for 1.1x damage and splashes 45% to orthogonally adjacent foes.",
+        category: "offensive",
+        targetType: "adjacent_aoe",
+        basePower: 1.1,
+        aoeSplashRatio: 0.45,
+        accuracy: 90,
+        source: "level_reward",
+        unlockLevel: 3
+    },
+    {
+        id: "action_venomous_spore",
+        name: "Venomous Spore",
+        description: "Blasts a target and adjacent enemies while leaving lingering toxins for 3 turns.",
+        category: "offensive",
+        targetType: "adjacent_aoe",
+        basePower: 0.95,
+        aoeSplashRatio: 0.5,
+        lingeringDamage: 0.4,
+        lingeringTurns: 3,
+        armorPiercing: true,
+        accuracy: 90,
+        source: "level_reward",
+        unlockLevel: 4
+    },
+    {
+        id: "action_tail_sweep",
+        name: "Tail Sweep",
+        description: "A wide sweep dealing 1.35x damage to the target and 55% to adjacent foes.",
+        category: "offensive",
+        targetType: "adjacent_aoe",
+        basePower: 1.35,
+        aoeSplashRatio: 0.55,
+        accuracy: 88,
+        source: "level_reward",
+        unlockLevel: 5
     },
     {
         id: "action_iron_barrier",

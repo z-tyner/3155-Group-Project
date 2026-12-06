@@ -6,7 +6,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import * as cardApi from "../../services/cardApi.js";
-import { pickFallbackDraftCards } from "../../game/systems/DeckSystem.js";
+import { pickFallbackDraftCards, pickItemDraftCard } from "../../game/systems/DeckSystem.js";
 import { CardItem } from "./CardItem.js";
 import type { Card } from "../../types/card.js";
 
@@ -41,7 +41,11 @@ export const CardDraftModal: React.FC<CardDraftModalProps> = ({
             .then((cards) => {
                 if (!mounted) return;
                 if (Array.isArray(cards) && cards.length > 0) {
-                    setOptions(cards);
+                    const nextOptions = [...cards];
+                    if (!nextOptions.some((c) => c.effect_type === "item") && Math.random() < 0.4) {
+                        nextOptions[nextOptions.length - 1] = pickItemDraftCard();
+                    }
+                    setOptions(nextOptions);
                 } else {
                     setOptions(pickFallbackDraftCards(3, excludeCardIds));
                 }
