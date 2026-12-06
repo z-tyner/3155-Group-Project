@@ -4,6 +4,9 @@
  */
 
 import express from "express";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Import API routes
 import authRoutes from "./routes/authRoutes.js";
@@ -15,6 +18,7 @@ import runRoutes from "./routes/runRoutes.js";
 import leaderboardRoutes from "./routes/leaderboardRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
+import uploadRoutes from "./routes/uploadRoutes.js";
 
 import { errorHandler } from "./middleware/errorHandler.js";
 
@@ -39,6 +43,23 @@ app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/ai", aiRoutes);
 // Register user profile endpoints
 app.use("/api/users", userRoutes);
+// Health check endpoint for Render
+app.get("/api/health", (_req, res) => {
+    res.status(200).json({ status: "ok" });
+});
+
+// Register S3 image upload endpoints
+app.use("/api/uploads", uploadRoutes);
+
+// Serve built frontend in production (single-service Render deployment)
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const frontendDistDir = path.resolve(__dirname, "../../frontend/dist");
+if (fs.existsSync(frontendDistDir)) {
+    app.use(express.static(frontendDistDir));
+    app.get(/^\/(?!api).*/, (_req, res) => {
+        res.sendFile(path.join(frontendDistDir, "index.html"));
+    });
+}
 
 // Centralized error handling (must be registered after all routes)
 app.use(errorHandler);

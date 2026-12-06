@@ -6,6 +6,25 @@
 import type { Request, Response, NextFunction } from "express";
 import * as runService from "../services/runService.js";
 import * as cardService from "../services/cardService.js";
+import { isS3Configured } from "../config/s3.js";
+import { saveRunSnapshotToS3 } from "../services/s3Service.js";
+
+function backupRunSnapshotAsync(userId: number, runId: number): void {
+    if (!isS3Configured()) return;
+    void (async () => {
+        try {
+            const [run, cards] = await Promise.all([
+                runService.getRunById(runId),
+                runService.getRunCards(runId),
+            ]);
+            if (run) {
+                await saveRunSnapshotToS3(userId, runId, { ...run, cards });
+            }
+        } catch (err) {
+            console.error(`Failed to back up run ${runId} snapshot to S3:`, err);
+        }
+    })();
+}
 
 // Get the authenticated user's ID from the request.
 // Authentication middleware must verify the JWT and set req.user.id.
@@ -154,6 +173,7 @@ export async function draftCard(req: Request, res: Response, next: NextFunction)
         }
 
         const runCard = await runService.draftCard(runId, card_id);
+        backupRunSnapshotAsync(userId, runId);
         res.status(201).json(runCard);
     } catch (error) {
         next(error);
@@ -200,6 +220,7 @@ export async function updateRunProgress(req: Request, res: Response, next: NextF
             return;
         }
 
+        backupRunSnapshotAsync(userId, runId);
         res.status(200).json(run);
     } catch (error) {
         next(error);
@@ -237,6 +258,7 @@ export async function completeRun(req: Request, res: Response, next: NextFunctio
             return;
         }
 
+        backupRunSnapshotAsync(userId, runId);
         res.status(200).json(run);
     } catch (error) {
         next(error);

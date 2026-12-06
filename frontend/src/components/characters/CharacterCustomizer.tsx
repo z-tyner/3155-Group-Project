@@ -8,6 +8,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.js";
 import * as characterApi from "../../services/characterApi.js";
+import * as uploadApi from "../../services/uploadApi.js";
 import type { Character } from "../../types/character.js";
 
 export interface PresetSpriteOption {
@@ -63,6 +64,8 @@ export const CharacterCustomizer: React.FC = () => {
     const [title, setTitle] = useState<string>("");
     const [description, setDescription] = useState<string>("");
     const [selectedSprite, setSelectedSprite] = useState<PresetSpriteOption>(PRESET_SPRITE_OPTIONS[0]);
+    const [customSpriteUrl, setCustomSpriteUrl] = useState<string | null>(null);
+    const [isUploadingSprite, setIsUploadingSprite] = useState<boolean>(false);
 
     const [hp, setHp] = useState<number>(STAT_BOUNDS.hp.defaultVal);
     const [attack, setAttack] = useState<number>(STAT_BOUNDS.attack.defaultVal);
@@ -147,6 +150,7 @@ export const CharacterCustomizer: React.FC = () => {
         setTitle("");
         setDescription("");
         setSelectedSprite(PRESET_SPRITE_OPTIONS[0]);
+        setCustomSpriteUrl(null);
         handleResetStats();
         setErrorMessage(null);
     };
@@ -155,10 +159,16 @@ export const CharacterCustomizer: React.FC = () => {
         setEditingCharacterId(char.id);
         setTitle(char.title);
         setDescription(char.description ?? "");
-        const matchedSprite =
-            PRESET_SPRITE_OPTIONS.find((opt) => opt.sprite_url === char.sprite_url) ??
-            PRESET_SPRITE_OPTIONS[0];
-        setSelectedSprite(matchedSprite);
+        const matchedSprite = PRESET_SPRITE_OPTIONS.find(
+            (opt) => opt.sprite_url === char.sprite_url
+        );
+        if (matchedSprite) {
+            setSelectedSprite(matchedSprite);
+            setCustomSpriteUrl(null);
+        } else {
+            setSelectedSprite(PRESET_SPRITE_OPTIONS[0]);
+            setCustomSpriteUrl(char.sprite_url || null);
+        }
         setHp(char.hp);
         setAttack(char.attack);
         setDefense(char.defense);
@@ -168,6 +178,34 @@ export const CharacterCustomizer: React.FC = () => {
         setSuccessMessage(null);
         window.scrollTo({ top: 0, behavior: "smooth" });
     };
+
+    const handleSpriteUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+
+        setErrorMessage(null);
+        if (!isAuthenticated) {
+            setErrorMessage("Please log in to upload a custom sprite.");
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            setErrorMessage("Sprite image must be 5 MB or smaller.");
+            return;
+        }
+
+        setIsUploadingSprite(true);
+        try {
+            const uploaded = await uploadApi.uploadImage(file, "characters");
+            setCustomSpriteUrl(uploaded.url);
+        } catch (err: any) {
+            setErrorMessage(err.message || "Failed to upload sprite image to S3.");
+        } finally {
+            setIsUploadingSprite(false);
+        }
+    };
+
+    const activeSpriteUrl = customSpriteUrl ?? selectedSprite.sprite_url;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -200,7 +238,7 @@ export const CharacterCustomizer: React.FC = () => {
                 defense,
                 crit_chance: critChance,
                 armor_piercing: armorPiercing,
-                sprite_url: selectedSprite.sprite_url,
+                sprite_url: activeSpriteUrl,
             };
 
             if (editingCharacterId !== null) {
@@ -334,16 +372,19 @@ export const CharacterCustomizer: React.FC = () => {
                     {/* Sprite Picker */}
                     <div className="space-y-3">
                         <h2 className="text-sm font-bold uppercase tracking-widest text-[#b9f046] border-b border-[#1b2b23] pb-2">
-                            2. Select Preset Sprite
+                            2. Select Preset or Upload Sprite
                         </h2>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                             {PRESET_SPRITE_OPTIONS.map((option) => {
-                                const isSelected = selectedSprite.id === option.id;
+                                const isSelected = !customSpriteUrl && selectedSprite.id === option.id;
                                 return (
                                     <button
                                         key={option.id}
                                         type="button"
-                                        onClick={() => setSelectedSprite(option)}
+                                        onClick={() => {
+                                            setCustomSpriteUrl(null);
+                                            setSelectedSprite(option);
+                                        }}
                                         className={`p-2.5 border flex flex-col items-center gap-1.5 transition-all ${
                                             isSelected
                                                 ? "bg-[#152820] border-[#b9f046] text-[#b9f046] shadow-[0_0_12px_rgba(185,240,70,0.2)]"
@@ -367,6 +408,41 @@ export const CharacterCustomizer: React.FC = () => {
                                     </button>
                                 );
                             })}
+
+                            {/* Custom S3 Sprite Upload Tile */}
+                            <label
+                                className={`p-2.5 border flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                                    customSpriteUrl
+                                        ? "bg-[#152820] border-[#b9f046] text-[#b9f046] shadow-[0_0_12px_rgba(185,240,70,0.2)]"
+                                        : "bg-black/50 border-dashed border-[#293d33] text-[#8ba28a] hover:border-[#b9f046] hover:text-white"
+                                } ${isUploadingSprite ? "opacity-60 pointer-events-none" : ""}`}
+                            >
+                                <input
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp,image/gif"
+                                    onChange={handleSpriteUpload}
+                                    disabled={!isAuthenticated || isUploadingSprite}
+                                    className="hidden"
+                                />
+                                <div className="w-12 h-12 bg-black/60 border border-[#22352d] flex items-center justify-center text-xl overflow-hidden">
+                                    {customSpriteUrl ? (
+                                        <img
+                                            src={customSpriteUrl}
+                                            alt="Uploaded sprite"
+                                            className="w-full h-full object-contain pixelated"
+                                        />
+                                    ) : (
+                                        <span>📤</span>
+                                    )}
+                                </div>
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-center">
+                                    {isUploadingSprite
+                                        ? "Uploading..."
+                                        : customSpriteUrl
+                                        ? "Custom S3 ✓"
+                                        : "Upload Sprite"}
+                                </span>
+                            </label>
                         </div>
                     </div>
 
@@ -492,7 +568,7 @@ export const CharacterCustomizer: React.FC = () => {
                     <div className="flex gap-3">
                         <button
                             type="submit"
-                            disabled={isSaving || !isAuthenticated}
+                            disabled={isSaving || isUploadingSprite || !isAuthenticated}
                             className="flex-1 py-3 bg-[#b9f046] text-black font-black text-sm uppercase tracking-widest hover:bg-lime-300 transition-all disabled:opacity-50"
                         >
                             {isSaving
@@ -528,14 +604,16 @@ export const CharacterCustomizer: React.FC = () => {
                         <div className="flex flex-col items-center mt-2">
                             <div className="w-20 h-20 bg-black/60 border border-[#22352d] flex items-center justify-center text-4xl mb-3 overflow-hidden">
                                 <img
-                                    src={selectedSprite.sprite_url}
-                                    alt={selectedSprite.label}
+                                    src={activeSpriteUrl}
+                                    alt={customSpriteUrl ? "Custom Sprite" : selectedSprite.label}
                                     className="w-full h-full object-contain pixelated"
                                     onError={(e) => {
                                         (e.target as HTMLElement).style.display = "none";
                                     }}
                                 />
-                                <span className="select-none">{selectedSprite.fallbackIcon}</span>
+                                {!customSpriteUrl && (
+                                    <span className="select-none">{selectedSprite.fallbackIcon}</span>
+                                )}
                             </div>
                             <h3 className="text-xl font-bold tracking-widest uppercase text-white text-center break-words max-w-full">
                                 {title.trim() || "UNNAMED RAT"}

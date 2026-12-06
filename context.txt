@@ -114,3 +114,31 @@ Castle Entrance - Blight tank
 Grand laboratory - Grand mutator
 Castle halls - No boss
 Throne room - Verminking
+
+Preset cards - 
+(Common) Safe to Consume cards
+	Larger Claws - +2 Attack Damage
+	Thicker Fur - +1 defence, +5 HP
+	Substantial Meals - 5% more HP
+	Sensitive Whiskers - +5 Defence
+	Scavenger’s Delight - +5 HP restored after a level is completed
+
+(Uncommon) Slightly Toxic cards
+	Corrosive Saliva - +5% damage on your next attack against the same enemy
+	Radioactive Tail - Critical hit percentage increased by 10%
+	Geiger Counter - Increases the chances of Rare cards by 10% and Epic cards by 2%
+	Acidic hide - Every enemy that attacks you takes 10% of that damage back
+
+(Rare) Industrial Waste cards
+	Acidic Bile - Every enemy on a level takes 10% damage of every attack performed on another enemy
+	Chitin Armor - Defence increased by 20%
+	Additional limbs - Automatically deal 8 damage to the lowest health enemy every turn
+	Suspicious growths - +2 defence gained per turn
+
+(Epic) Highly Mutagenic cards 
+	Hydra heads - Doubles any action performed
+	Rabbit foot charm - Grants 100% Crit rate for 5 turns at the start of each level
+	One with the Sludge - Grants 15% HP after any enemy is defeated
+	Radioactive Aura - Every enemy on a level has 5% of their HP reduced at the start of each turn
+	Exoskeleton - Any killing blow is mitigated, destroying the exoskeleton and restoring 20% HP
+	Nuclear meltdown - Dropping below 25% HP triggers a toxic explosion, dealing 40 damage to every enemy and granting 1 turn on complete invulnerability

@@ -1,9 +1,12 @@
+/// <reference types="vite/client" />
 /**
  * @file api.ts
  * @description Centralized Fetch HTTP client configured with base URL and authorization interceptors to inject JWT bearer tokens.
  */
 
-const API_BASE = "/api";
+const API_BASE = import.meta.env.VITE_API_URL
+    ? `${String(import.meta.env.VITE_API_URL).replace(/\/+$/, "")}/api`
+    : "/api";
 const TOKEN_KEY = "rat_game_token";
 
 export function getStoredToken(): string | null {
@@ -37,9 +40,10 @@ export async function apiRequest<T = any>(endpoint: string, options: RequestOpti
     }
 
     const token = getStoredToken();
-    const defaultHeaders: Record<string, string> = {
-        "Content-Type": "application/json",
-    };
+    const isFormData = typeof FormData !== "undefined" && rest.body instanceof FormData;
+    const defaultHeaders: Record<string, string> = isFormData
+        ? {}
+        : { "Content-Type": "application/json" };
 
     if (token) {
         defaultHeaders["Authorization"] = `Bearer ${token}`;
