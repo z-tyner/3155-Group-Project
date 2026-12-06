@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from "react";
+import React, { useEffect, useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAudio } from "../context/AudioContext.js";
 
@@ -28,6 +28,32 @@ export const OptionsPage: React.FC = () => {
     toggleMute,
     playSfx,
   } = useAudio();
+
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(
+    () => Boolean(typeof document !== "undefined" && document.fullscreenElement)
+  );
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    return () =>
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+      playSfx("/assets/audio/sfx/menu_select.wav");
+    } catch (err) {
+      console.error("Failed to toggle fullscreen:", err);
+    }
+  };
 
   const handleBack = useCallback(() => {
     playSfx("/assets/audio/sfx/ui_back.wav");
@@ -206,6 +232,36 @@ export const OptionsPage: React.FC = () => {
                 TEST SFX ▶
               </button>
             </div>
+          </div>
+        </section>
+
+        {/* Display Mode Card */}
+        <section className="w-full bg-[#0c1613]/90 border-2 border-[#22352d] shadow-[0_0_25px_rgba(0,0,0,0.6)] p-6 md:p-8 relative">
+          <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-[#b9f046] text-black font-bold text-[10px] tracking-widest uppercase">
+            ★ DISPLAY MODE ★
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 bg-[#08100e]/70 border border-[#182620] p-4">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-widest text-white">
+                Fullscreen Mode
+              </div>
+              <div className="text-[11px] text-[#789077] mt-0.5">
+                Expand the burrow viewport across your entire screen.
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider border transition-colors ${
+                isFullscreen
+                  ? "bg-[#b9f046] text-black border-[#e0ff88] hover:bg-[#d2ff6b] shadow-[0_0_15px_rgba(185,240,70,0.25)]"
+                  : "bg-[#14201c] text-[#b9f046] border-[#293d33] hover:border-[#b9f046]"
+              }`}
+            >
+              {isFullscreen ? "⛶ EXIT FULLSCREEN" : "⛶ ENTER FULLSCREEN"}
+            </button>
           </div>
         </section>
 

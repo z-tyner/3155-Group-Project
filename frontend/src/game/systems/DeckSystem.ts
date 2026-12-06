@@ -423,7 +423,7 @@ export function applyDeckToPlayer(
         currentHp: Math.min(nextMaxHp, basePlayer.currentHp + bonuses.maxHpBonus),
         attack: basePlayer.attack + bonuses.attackBonus,
         defense: basePlayer.defense + bonuses.defenseBonus,
-        crit_chance: basePlayer.crit_chance + bonuses.critBonus,
+        crit_chance: Math.min(100, basePlayer.crit_chance + bonuses.critBonus),
         speed: basePlayer.speed || bonuses.grantsFirstTurn,
         acquiredActions: nextActions,
     };
@@ -461,7 +461,7 @@ export function applyDraftedCardToPlayer(
         }
         case "speed": {
             const critGain = Math.round(5 * card.value);
-            nextPlayer.crit_chance += critGain;
+            nextPlayer.crit_chance = Math.min(100, nextPlayer.crit_chance + critGain);
             nextPlayer.speed = true;
             summary = `+${critGain}% CRIT`;
             break;

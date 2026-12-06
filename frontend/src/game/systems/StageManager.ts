@@ -84,9 +84,12 @@ export interface LevelCompletionResult {
     draftOptionCount: number; // 3 standard, +3 bonus if boss defeated per context.txt
 }
 
+type EnemyDifficulty = "easy" | "medium" | "hard";
+
 interface EnemyPoolEntry {
     key: string;
     category: "conventional" | "monster";
+    difficulty: EnemyDifficulty;
     weight: number;
     minLevel: number;
     template: Omit<EnemyBattleState, "id">;
@@ -96,6 +99,7 @@ const ENEMY_POOL: EnemyPoolEntry[] = [
     {
         key: "sewer_rat",
         category: "conventional",
+        difficulty: "easy",
         weight: 45,
         minLevel: 1,
         template: {
@@ -116,6 +120,7 @@ const ENEMY_POOL: EnemyPoolEntry[] = [
     {
         key: "gutter_runner",
         category: "conventional",
+        difficulty: "easy",
         weight: 35,
         minLevel: 1,
         template: {
@@ -136,6 +141,7 @@ const ENEMY_POOL: EnemyPoolEntry[] = [
     {
         key: "skitterers",
         category: "conventional",
+        difficulty: "easy",
         weight: 30,
         minLevel: 1,
         template: {
@@ -156,8 +162,9 @@ const ENEMY_POOL: EnemyPoolEntry[] = [
     {
         key: "ironside",
         category: "conventional",
-        weight: 22,
-        minLevel: 3,
+        difficulty: "medium",
+        weight: 20,
+        minLevel: 2,
         template: {
             name: "Ironside",
             currentHp: 75,
@@ -176,8 +183,9 @@ const ENEMY_POOL: EnemyPoolEntry[] = [
     {
         key: "apothecary",
         category: "conventional",
-        weight: 20,
-        minLevel: 4,
+        difficulty: "easy",
+        weight: 22,
+        minLevel: 2,
         template: {
             name: "Apothecary",
             currentHp: 55,
@@ -196,6 +204,7 @@ const ENEMY_POOL: EnemyPoolEntry[] = [
     {
         key: "monstrosity",
         category: "monster",
+        difficulty: "hard",
         weight: 18,
         minLevel: 2,
         template: {
@@ -216,6 +225,7 @@ const ENEMY_POOL: EnemyPoolEntry[] = [
     {
         key: "vermin_gator",
         category: "monster",
+        difficulty: "hard",
         weight: 16,
         minLevel: 4,
         template: {
@@ -385,19 +395,21 @@ function getWaveEnemyCount(level: number, spawnRate: EnemySpawnRate): number {
 
 function getScaledEnemyWeight(entry: EnemyPoolEntry, level: number): number {
     const safeLevel = Math.max(1, level);
-    if (entry.minLevel <= 1) {
-        // Early-game enemies become rarer as dungeon depth increases
-        return Math.max(4, entry.weight - (safeLevel - 1) * 6);
+    if (entry.difficulty === "easy") {
+        // Easy enemies gradually taper off as the player descends
+        return Math.max(8, entry.weight - (safeLevel - 1) * 5);
     }
-    // Stronger enemies scale up in frequency as levels progress beyond their unlock depth
+    if (entry.difficulty === "medium") {
+        // Medium enemies become more common in mid/late levels
+        const levelsAboveMin = Math.max(0, safeLevel - entry.minLevel);
+        return entry.weight + levelsAboveMin * 14;
+    }
+    // Hard (monster) enemies scale up when a monster encounter triggers
     const levelsAboveMin = Math.max(0, safeLevel - entry.minLevel);
-    const tierBoost = entry.category === "monster" ? 13 : 10;
-    return entry.weight + levelsAboveMin * tierBoost;
+    return entry.weight + levelsAboveMin * 10;
 }
 
-function pickWeightedEnemy(level: number): EnemyPoolEntry {
-    const eligible = ENEMY_POOL.filter((entry) => level >= entry.minLevel);
-    const pool = eligible.length > 0 ? eligible : [ENEMY_POOL[0]];
+function pickFromWeightedPool(pool: EnemyPoolEntry[], level: number): EnemyPoolEntry {
     const weightedPool = pool.map((entry) => ({
         entry,
         dynamicWeight: getScaledEnemyWeight(entry, level),
@@ -412,13 +424,36 @@ function pickWeightedEnemy(level: number): EnemyPoolEntry {
     return weightedPool[0].entry;
 }
 
+function pickWeightedConventionalEnemy(level: number): EnemyPoolEntry {
+    const eligible = ENEMY_POOL.filter(
+        (entry) => entry.category === "conventional" && level >= entry.minLevel
+    );
+    const pool = eligible.length > 0 ? eligible : [ENEMY_POOL[0]];
+    return pickFromWeightedPool(pool, level);
+}
+
+function pickWeightedMonsterEnemy(level: number): EnemyPoolEntry | null {
+    const eligible = ENEMY_POOL.filter(
+        (entry) => entry.category === "monster" && level >= entry.minLevel
+    );
+    if (eligible.length === 0) return null;
+    return pickFromWeightedPool(eligible, level);
+}
+
+function getMonsterSpawnChance(level: number): number {
+    if (level <= 1) return 0;
+    if (level <= 3) return 0.2;
+    if (level <= 5) return 0.3;
+    return 0.4;
+}
+
 function scaleEnemyTemplate(
     template: Omit<EnemyBattleState, "id">,
     level: number,
     id: string,
     nameOverride?: string
 ): EnemyBattleState {
-    const depthScale = 1 + Math.max(0, level - 1) * 0.12;
+    const depthScale = 1 + Math.max(0, level - 1) * 0.08;
     const scaledHp = Math.round(template.maxHp * depthScale);
 
     return {
@@ -428,7 +463,7 @@ function scaleEnemyTemplate(
         maxHp: scaledHp,
         currentHp: scaledHp,
         attack: Math.round(template.attack * depthScale),
-        defense: Math.round(template.defense * (1 + Math.max(0, level - 1) * 0.08)),
+        defense: Math.round(template.defense * (1 + Math.max(0, level - 1) * 0.05)),
     };
 }
 
@@ -469,7 +504,7 @@ export function spawnWaveEnemies(
         const enemies: EnemyBattleState[] = [boss];
 
         for (let i = 0; i < minionsCount; i++) {
-            const picked = pickWeightedEnemy(safeLevel);
+            const picked = pickWeightedConventionalEnemy(safeLevel);
             enemies.push(
                 scaleEnemyTemplate(
                     picked.template,
@@ -483,10 +518,15 @@ export function spawnWaveEnemies(
     }
 
     const count = getWaveEnemyCount(safeLevel, spawnRate);
+    const spawnMonsterThisWave = Math.random() < getMonsterSpawnChance(safeLevel);
+    const monsterCount = spawnMonsterThisWave ? (safeLevel >= 7 && count >= 10 ? 2 : 1) : 0;
 
     const enemies: EnemyBattleState[] = [];
     for (let i = 0; i < count; i++) {
-        const picked = pickWeightedEnemy(safeLevel);
+        const isMonsterSlot = i < monsterCount;
+        const picked =
+            (isMonsterSlot ? pickWeightedMonsterEnemy(safeLevel) : null) ??
+            pickWeightedConventionalEnemy(safeLevel);
         enemies.push(
             scaleEnemyTemplate(
                 picked.template,

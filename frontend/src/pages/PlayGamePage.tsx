@@ -108,11 +108,11 @@ export const PlayGamePage: React.FC = () => {
 
         const baseCrit = selectedCharacter?.crit_chance ?? 10;
         const bonusCrit = journeyConfig.statBonuses?.critBonus ?? 0;
-        const totalCrit = baseCrit + bonusCrit;
+        const totalCrit = Math.min(100, baseCrit + bonusCrit);
 
         const basePlayer: PlayerBattleState = {
             characterId: selectedCharacter?.id ?? 1,
-            title: selectedCharacter?.title ?? "Skreech",
+            title: selectedCharacter?.title ?? "Iron Knight",
             currentHp: totalHp,
             maxHp: totalHp,
             attack: totalAtk,
@@ -120,7 +120,7 @@ export const PlayGamePage: React.FC = () => {
             crit_chance: totalCrit,
             armor_piercing: selectedCharacter?.armor_piercing ?? false,
             luck: 10,
-            speed: true,
+            speed: false,
             acquiredActions: [...DEFAULT_COMBAT_ACTIONS],
             activeShield: 0,
         };
@@ -287,6 +287,7 @@ export const PlayGamePage: React.FC = () => {
 
     const handleAllocateStat = (stat: AllocatableStat) => {
         if (pendingStatPoints <= 0) return;
+        if (stat === "crit_chance" && player.crit_chance >= 100) return;
         setPlayer((prev) => applyStatAllocation(prev, stat, 1));
         setPendingStatPoints((prev) => Math.max(0, prev - 1));
         const label =
@@ -360,21 +361,28 @@ export const PlayGamePage: React.FC = () => {
                 setCurrentDepth(nextDepth);
                 setCurrentWave(1);
                 setEnemies(nextEnemies);
-                if (nextEnemies.some((e) => e.isBoss)) {
+                const hasBoss = nextEnemies.some((e) => e.isBoss);
+                if (hasBoss) {
                     playSfx(BOSS_ENTRANCE_SFX);
                 } else if (nextEnemies.some((e) => isMonsterEnemy(e))) {
                     playSfx(MONSTER_ENTRANCE_SFX);
                 }
                 setWaveBanner(null);
                 setIsTransitioningWave(false);
-                setIsPlayerTurn(true);
                 appendLog(
                     `Entered ${getLocationName(nextDepth)} (Depth ${nextDepth}) — Wave 1/${WAVES_PER_LEVEL}.`,
                     "system"
                 );
+                if (hasBoss && !player.speed) {
+                    const bossName = nextEnemies.find((e) => e.isBoss)?.name ?? "The Boss";
+                    appendLog(`⚠ ${bossName} has first-turn advantage!`, "enemy");
+                    runEnemyTurn(nextEnemies, player);
+                } else {
+                    setIsPlayerTurn(true);
+                }
             }, 900);
         },
-        [appendLog, journeyConfig.enemySpawnRate, playSfx]
+        [appendLog, journeyConfig.enemySpawnRate, playSfx, player, runEnemyTurn]
     );
 
     const handlePickDraftCard = useCallback(
@@ -442,18 +450,28 @@ export const PlayGamePage: React.FC = () => {
                     );
                     setCurrentWave(nextWave);
                     setEnemies(nextEnemies);
-                    if (nextEnemies.some((e) => e.isBoss)) {
+                    const hasBoss = nextEnemies.some((e) => e.isBoss);
+                    if (hasBoss) {
                         playSfx(BOSS_ENTRANCE_SFX);
                     } else if (nextEnemies.some((e) => isMonsterEnemy(e))) {
                         playSfx(MONSTER_ENTRANCE_SFX);
                     }
                     setWaveBanner(null);
                     setIsTransitioningWave(false);
-                    setIsPlayerTurn(true);
                     appendLog(
                         `${getLocationName(currentDepth)} — Wave ${nextWave}/${WAVES_PER_LEVEL} engaged!`,
                         "system"
                     );
+                    if (hasBoss && !currentPlayerState.speed) {
+                        const bossName = nextEnemies.find((e) => e.isBoss)?.name ?? "The Boss";
+                        appendLog(`⚠ ${bossName} has first-turn advantage!`, "enemy");
+                        runEnemyTurn(nextEnemies, currentPlayerState);
+                    } else {
+                        if (hasBoss && currentPlayerState.speed) {
+                            appendLog("⚡ First-turn initiative! You strike before the boss!", "reward");
+                        }
+                        setIsPlayerTurn(true);
+                    }
                 }, 1100);
                 return;
             }
@@ -497,6 +515,7 @@ export const PlayGamePage: React.FC = () => {
             currentWave,
             journeyConfig.enemySpawnRate,
             playSfx,
+            runEnemyTurn,
             showNotification,
             updateProgress,
         ]
@@ -1117,12 +1136,21 @@ export const PlayGamePage: React.FC = () => {
                                     </button>
                                     <button
                                         type="button"
+                                        disabled={player.crit_chance >= 100}
                                         onClick={() => handleAllocateStat("crit_chance")}
-                                        className="p-3 bg-[#111917] hover:bg-[#16241f] border border-[#293d33] hover:border-[#b9f046] transition"
+                                        className={`p-3 border transition ${
+                                            player.crit_chance >= 100
+                                                ? "bg-[#0a100e] border-[#1a2621] opacity-50 cursor-not-allowed"
+                                                : "bg-[#111917] hover:bg-[#16241f] border-[#293d33] hover:border-[#b9f046]"
+                                        }`}
                                     >
-                                        <div className="text-xs font-bold text-yellow-300 uppercase">Crit (+3%)</div>
+                                        <div className="text-xs font-bold text-yellow-300 uppercase">
+                                            {player.crit_chance >= 100 ? "Crit (MAX)" : "Crit (+3%)"}
+                                        </div>
                                         <div className="text-[11px] text-white mt-0.5">
-                                            Current: {player.crit_chance}%
+                                            {player.crit_chance >= 100
+                                                ? "Capped at 100%"
+                                                : `Current: ${player.crit_chance}%`}
                                         </div>
                                     </button>
                                 </div>

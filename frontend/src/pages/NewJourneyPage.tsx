@@ -35,60 +35,85 @@ const FALLBACK_PRESETS: Character[] = [
     {
         id: 1,
         user_id: null,
-        title: "Pipsqueak",
-        hp: 85,
-        attack: 22,
-        defense: 4,
-        crit_chance: 35,
-        armor_piercing: true,
+        title: "Iron Knight",
+        hp: 150,
+        attack: 14,
+        defense: 18,
+        crit_chance: 5,
+        armor_piercing: false,
         is_preset: true,
-        sprite_url: "/assets/characters/idle/pipsqueak.png",
+        sprite_url: "/assets/characters/idle/knight.png",
         created_at: new Date().toISOString(),
     },
     {
         id: 2,
         user_id: null,
-        title: "Skreech",
-        hp: 120,
-        attack: 16,
-        defense: 12,
-        crit_chance: 15,
-        armor_piercing: false,
+        title: "Shadow Rogue",
+        hp: 85,
+        attack: 18,
+        defense: 4,
+        crit_chance: 30,
+        armor_piercing: true,
         is_preset: true,
-        sprite_url: "/assets/characters/idle/skreech.png",
+        sprite_url: "/assets/characters/idle/rogue.png",
         created_at: new Date().toISOString(),
     },
     {
         id: 3,
         user_id: null,
-        title: "Bandicoot",
-        hp: 160,
-        attack: 12,
-        defense: 20,
-        crit_chance: 5,
+        title: "Battle Mage",
+        hp: 95,
+        attack: 22,
+        defense: 6,
+        crit_chance: 15,
+        armor_piercing: true,
+        is_preset: true,
+        sprite_url: "/assets/characters/idle/mage.png",
+        created_at: new Date().toISOString(),
+    },
+    {
+        id: 4,
+        user_id: null,
+        title: "Berserker",
+        hp: 120,
+        attack: 20,
+        defense: 10,
+        crit_chance: 10,
         armor_piercing: false,
         is_preset: true,
-        sprite_url: "/assets/characters/idle/bandicoot.png",
+        sprite_url: "/assets/characters/idle/warrior.png",
         created_at: new Date().toISOString(),
     },
 ];
 
+const ALLOWED_PRESET_TITLES = new Set([
+    "iron knight",
+    "shadow rogue",
+    "battle mage",
+    "berserker",
+]);
+
 // Rat archetype lore & descriptions
 const RAT_LORE: Record<string, { tagline: string; description: string; icon: string }> = {
-    Pipsqueak: {
-        tagline: "LIGHT ON YOUR PAWS",
-        description: "Strikes with deadly precision. Ignores enemy armor mitigation.",
-        icon: "🗡️",
-    },
-    Skreech: {
-        tagline: "A LITTLE OF EVERYTHING",
-        description: "A steady paw in an unsteady world. Balanced offense and resilience.",
-        icon: "⚔️",
-    },
-    Bandicoot: {
+    "Iron Knight": {
         tagline: "TOUGH AS OLD IRON",
         description: "Stand your ground. Hit back harder. Unshakable frontline fortitude.",
-        icon: "🛡️",
+        icon: "⚔️",
+    },
+    "Shadow Rogue": {
+        tagline: "LIGHT ON YOUR PAWS",
+        description: "Strikes with deadly precision. Ignores enemy armor mitigation.",
+        icon: "🥷",
+    },
+    "Battle Mage": {
+        tagline: "ARCANE SEWER CASTER",
+        description: "Channels volatile sewer magic to pierce enemy defenses.",
+        icon: "🔮",
+    },
+    Berserker: {
+        tagline: "RELENTLESS FURY",
+        description: "A ferocious frontline brawler balancing high attack and sturdy grit.",
+        icon: "🪓",
     },
 };
 
@@ -98,7 +123,7 @@ export const NewJourneyPage: React.FC = () => {
     const { startNewJourney, isLoading: isStartingRun } = useGame();
 
     const [characters, setCharacters] = useState<Character[]>(FALLBACK_PRESETS);
-    const [selectedIndex, setSelectedIndex] = useState<number>(1); // Default to Skreech
+    const [selectedIndex, setSelectedIndex] = useState<number>(0);
     const [customCards, setCustomCards] = useState<Card[]>([]);
     const [selectedCardIds, setSelectedCardIds] = useState<number[]>([]);
     const [cheatsEnabled, setCheatsEnabled] = useState<boolean>(false);
@@ -131,13 +156,13 @@ export const NewJourneyPage: React.FC = () => {
                 const charList = await characterApi.getAllCharacters();
                 if (isMounted && Array.isArray(charList) && charList.length > 0) {
                     const visibleChars = charList.filter(
-                        (c) => c.is_preset || (user && c.user_id === user.id)
+                        (c) =>
+                            (c.is_preset && ALLOWED_PRESET_TITLES.has(c.title.toLowerCase())) ||
+                            (!c.is_preset && user && c.user_id === user.id)
                     );
-                    const finalChars = visibleChars.length > 0 ? visibleChars : charList;
+                    const finalChars = visibleChars.length > 0 ? visibleChars : FALLBACK_PRESETS;
                     setCharacters(finalChars);
-                    // Locate Skreech if present, else index 0
-                    const skreechIdx = finalChars.findIndex((c) => c.title.toLowerCase() === "skreech");
-                    setSelectedIndex(skreechIdx >= 0 ? skreechIdx : 0);
+                    setSelectedIndex(0);
                 }
             } catch (err) {
                 console.warn("Using fallback rat presets due to fetch error:", err);

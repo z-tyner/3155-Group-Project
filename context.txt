@@ -92,18 +92,18 @@ The AI call should ensure the code is non-malicous and abides by content moderat
 
 
 Enemy types
-Sewer Rat (Conventional) 
-Gutter Runner (Conventional) 
-Skitterers (Conventional) 
-Monstrosity (Monster) 
-Ironside (Conventional) 
-Apothecary (Conventional) 
-Vermin Gator (Monster) 
-Verminking (Final Boss) 
-Grand Mutator (Boss) 
-Blight Tank (Boss) 
-Mold Lord (Boss) 
-Ractopus (Boss) 
+Sewer Rat (Conventional) - Easy
+Gutter Runner (Conventional) - Easy
+Skitterers (Conventional) - Easy
+Monstrosity (Monster) - Hard
+Ironside (Conventional) - Medium
+Apothecary (Conventional) - Easy
+Vermin Gator (Monster) - Hard
+Verminking (Final Boss) - Very Hard
+Grand Mutator (Boss) - Very Hard
+Blight Tank (Boss) - Very Hard
+Mold Lord (Boss) - Very Hard
+Ractopus (Boss) - Very Hard
 
 Locations with their associated bosses (formated: 'Level - Boss')
 Sewer Entrance - No boss

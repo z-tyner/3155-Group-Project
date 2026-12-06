@@ -9,39 +9,6 @@ export async function seedPresets(): Promise<void> {
     const presets = [
         {
             user_id: null,
-            title: "Skreech",
-            hp: 120,
-            attack: 16,
-            defense: 12,
-            crit_chance: 15,
-            armor_piercing: false,
-            is_preset: true,
-            sprite_url: "/assets/characters/idle/skreech.png",
-        },
-        {
-            user_id: null,
-            title: "Pipsqueak",
-            hp: 85,
-            attack: 22,
-            defense: 4,
-            crit_chance: 35,
-            armor_piercing: true,
-            is_preset: true,
-            sprite_url: "/assets/characters/idle/pipsqueak.png",
-        },
-        {
-            user_id: null,
-            title: "Bandicoot",
-            hp: 160,
-            attack: 12,
-            defense: 20,
-            crit_chance: 5,
-            armor_piercing: false,
-            is_preset: true,
-            sprite_url: "/assets/characters/idle/bandicoot.png",
-        },
-        {
-            user_id: null,
             title: "Iron Knight",
             hp: 150,
             attack: 14,
@@ -85,6 +52,19 @@ export async function seedPresets(): Promise<void> {
             sprite_url: "/assets/characters/idle/warrior.png",
         },
     ];
+
+    // Remove retired preset characters if they have no associated runs
+    for (const retiredTitle of ["Skreech", "Pipsqueak", "Bandicoot"]) {
+        try {
+            await db
+                .deleteFrom("characters")
+                .where("title", "=", retiredTitle)
+                .where("is_preset", "=", true)
+                .execute();
+        } catch {
+            // Skip if referenced by existing runs
+        }
+    }
 
     for (const preset of presets) {
         const existing = await db

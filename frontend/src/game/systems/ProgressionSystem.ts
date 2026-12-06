@@ -17,19 +17,34 @@ export interface LevelProgressInfo {
 }
 
 /**
+ * Returns the XP required to advance from `level` to `level + 1`.
+ * Scales progressively so higher XP levels require more XP.
+ */
+export function getXpForLevel(level: number): number {
+    const safeLevel = Math.max(1, Math.floor(level));
+    return 100 + (safeLevel - 1) * 60 + Math.pow(safeLevel - 1, 2) * 15;
+}
+
+/**
  * Derives the player's current XP level and progress toward the next level
  * from their total accumulated XP.
  */
 export function calculateLevelProgress(totalXp: number): LevelProgressInfo {
-    const safeXp = Math.max(0, Math.floor(totalXp));
-    const level = Math.floor(safeXp / XP_PER_LEVEL) + 1;
-    const currentLevelXp = safeXp % XP_PER_LEVEL;
+    let remainingXp = Math.max(0, Math.floor(totalXp));
+    let level = 1;
+    let xpForNextLevel = getXpForLevel(level);
+
+    while (remainingXp >= xpForNextLevel) {
+        remainingXp -= xpForNextLevel;
+        level += 1;
+        xpForNextLevel = getXpForLevel(level);
+    }
 
     return {
         level,
-        currentLevelXp,
-        xpForNextLevel: XP_PER_LEVEL,
-        progressPercent: (currentLevelXp / XP_PER_LEVEL) * 100,
+        currentLevelXp: remainingXp,
+        xpForNextLevel,
+        progressPercent: (remainingXp / xpForNextLevel) * 100,
     };
 }
 
@@ -48,10 +63,11 @@ export function calculateEnemyXpReward(
 
 /**
  * Returns the number of stat points awarded upon reaching a new XP level.
- * Higher levels grant additional stat points.
+ * Uses a gentle, capped curve so late-game levels stay balanced.
  */
 export function getStatPointsForLevelUp(newLevel: number): number {
-    return 2 + Math.floor(Math.max(1, newLevel) / 3);
+    const safeLevel = Math.max(1, Math.floor(newLevel));
+    return Math.min(3, 1 + Math.floor(safeLevel / 5));
 }
 
 /**
