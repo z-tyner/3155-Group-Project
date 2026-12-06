@@ -76,6 +76,14 @@ export const PlayGamePage: React.FC = () => {
     } = useGame();
     const { playMusic, stopMusic, playSfx } = useAudio();
 
+    const playerSpriteUrl =
+        selectedCharacter?.sprite_url || activeRun?.character_sprite || null;
+    const [playerSpriteError, setPlayerSpriteError] = useState<boolean>(false);
+
+    useEffect(() => {
+        setPlayerSpriteError(false);
+    }, [playerSpriteUrl]);
+
     const initialDepth = Math.max(1, activeRun?.level_reached || 1);
     const initialXp = activeRun?.score ?? 0;
     const initialDeck: DraftedCard[] = (activeRun as RunWithCards | null)?.cards ?? [];
@@ -938,16 +946,25 @@ export const PlayGamePage: React.FC = () => {
                                 </div>
                             )}
 
-                            {/* Colored Rectangle Placeholder Sprite Facing Right */}
+                            {/* Player Sprite Facing Right */}
                             <div
-                                className={`w-24 h-28 md:w-28 md:h-32 bg-[#172d24] border-2 border-[#b9f046] shadow-[0_0_18px_rgba(185,240,70,0.25)] flex flex-col items-center justify-center relative transition-transform duration-200 ${
+                                className={`w-24 h-28 md:w-28 md:h-32 bg-[#172d24] border-2 border-[#b9f046] shadow-[0_0_18px_rgba(185,240,70,0.25)] flex flex-col items-center justify-center relative transition-transform duration-200 p-1.5 overflow-hidden ${
                                     !isPlayerTurn ? "opacity-90" : "scale-105"
                                 }`}
                             >
-                                <span className="text-4xl md:text-5xl inline-block scale-x-100 select-none">
-                                    🐀
-                                </span>
-                                <span className="text-[9px] text-[#b9f046] font-bold uppercase tracking-widest mt-1">
+                                {playerSpriteUrl && !playerSpriteError ? (
+                                    <img
+                                        src={playerSpriteUrl}
+                                        alt={player.title}
+                                        className="w-16 h-16 md:w-20 md:h-20 object-contain pixelated select-none"
+                                        onError={() => setPlayerSpriteError(true)}
+                                    />
+                                ) : (
+                                    <span className="text-4xl md:text-5xl inline-block scale-x-100 select-none">
+                                        🐀
+                                    </span>
+                                )}
+                                <span className="text-[9px] text-[#b9f046] font-bold uppercase tracking-widest mt-1 truncate max-w-full px-1">
                                     {player.title}
                                 </span>
                             </div>
