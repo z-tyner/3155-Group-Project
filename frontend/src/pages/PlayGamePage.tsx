@@ -197,11 +197,18 @@ export const PlayGamePage: React.FC = () => {
         [journeyConfig.includedCustomCardIds]
     );
 
-    const logEndRef = useRef<HTMLDivElement>(null);
+    const battleLogContainerRef = useRef<HTMLDivElement>(null);
 
-    // Auto-scroll battle log
+    // Auto-scroll only the battle log container
     useEffect(() => {
-        logEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        const container = battleLogContainerRef.current;
+
+        if (container) {
+            container.scrollTo({
+                top: container.scrollHeight,
+                behavior: "smooth",
+            });
+        }
     }, [battleLogs]);
 
     // Play level or boss background music for the active encounter
@@ -1388,7 +1395,10 @@ export const PlayGamePage: React.FC = () => {
                                 ATK {player.attack} · DEF {player.defense} · CRIT {player.crit_chance}%
                             </span>
                         </div>
-                        <div className="flex-1 min-h-0 max-h-36 sm:max-h-44 overflow-y-auto space-y-1 pr-1 text-[11px] break-words">
+                        <div
+                            ref={battleLogContainerRef}
+                            className="flex-1 min-h-0 max-h-36 sm:max-h-44 overflow-y-auto space-y-1 pr-1 text-[11px] break-words"
+                        >
                             {battleLogs.map((entry) => {
                                 const toneClass =
                                     entry.tone === "player"
@@ -1405,7 +1415,6 @@ export const PlayGamePage: React.FC = () => {
                                     </div>
                                 );
                             })}
-                            <div ref={logEndRef} />
                         </div>
                     </div>
                 </section>
