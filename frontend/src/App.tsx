@@ -39,11 +39,6 @@ export const App: React.FC = () => {
         {/* Authentication */}
         <Route path="/login" element={<LoginPage onNavigate={(path) => navigate(path)} />} />
         <Route path="/signup" element={<SignupPage onNavigate={(path) => navigate(path)} />} />
-
-        <Route
-          path="/dashboard"
-          element={<HomeDashboardPage />}
-        />
         
         {/* Game Journeys */}
         <Route path="/new-journey" element={<NewJourneyPage />} />
