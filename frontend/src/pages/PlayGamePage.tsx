@@ -909,16 +909,16 @@ export const PlayGamePage: React.FC = () => {
 
             {/* Active Deck Viewer Modal */}
             {isDeckOpen && (
-                <div className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono">
-                    <div className="w-full max-w-4xl bg-[#070c0a] border-2 border-[#22352d] p-6 space-y-4 max-h-[85vh] overflow-y-auto">
-                        <div className="flex items-center justify-between border-b border-[#1b2b23] pb-3">
-                            <h2 className="text-lg font-black uppercase tracking-wider text-[#b9f046]">
+                <div className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 font-mono">
+                    <div className="w-full max-w-4xl max-h-[90vh] bg-[#070c0a] border-2 border-[#22352d] p-3 sm:p-5 md:p-6 space-y-4 overflow-y-auto">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1b2b23] pb-3">
+                            <h2 className="text-sm sm:text-lg font-black uppercase tracking-wider text-[#b9f046] min-w-0">
                                 Active Power-Up Deck ({draftedCards.reduce((sum, c) => sum + c.quantity, 0)})
                             </h2>
                             <button
                                 type="button"
                                 onClick={() => setIsDeckOpen(false)}
-                                className="px-3 py-1 bg-black/60 border border-[#293d33] text-xs text-[#9cb19e] hover:text-white uppercase"
+                                className="shrink-0 px-3 py-2 bg-black/60 border border-[#293d33] text-xs text-[#9cb19e] hover:text-white uppercase"
                             >
                                 Close [X]
                             </button>
@@ -1007,7 +1007,7 @@ export const PlayGamePage: React.FC = () => {
 
                 {/* 16:9 Combat Arena Viewport */}
                 <section
-                    className="relative w-full aspect-video min-h-[380px] max-h-[580px] bg-[#0a1310] border-2 border-[#22352d] shadow-[0_0_30px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col justify-between"
+                    className="relative w-full aspect-[4/5] sm:aspect-video min-h-[360px] sm:min-h-[380px] max-h-[580px] bg-[#0a1310] border-2 border-[#22352d] shadow-[0_0_30px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col justify-between"
                     style={{
                         backgroundImage:
                             `url('${getLevelBackgroundPath(currentDepth)}')`,
@@ -1020,11 +1020,11 @@ export const PlayGamePage: React.FC = () => {
                     <div className="absolute inset-x-0 bottom-0 h-[36%] bg-gradient-to-t from-[#060a08]/90 via-[#0c1713]/40 to-transparent pointer-events-none" />
 
                     {/* TOP-LEFT HUD: Health Bar, Level/Wave Progress Bar, XP Bar & Level Indicator */}
-                    <div className="absolute top-3 left-3 md:top-4 md:left-4 z-20 pointer-events-none">
-                        <div className="w-56 md:w-64 bg-black/75 border border-[#24382f] p-2.5 space-y-1.5 backdrop-blur-sm">
+                    <div className="absolute top-2 left-2 sm:top-3 sm:left-3 md:top-4 md:left-4 z-20 pointer-events-none">
+                        <div className="w-48 sm:w-56 md:w-64 max-w-[calc(100vw-1rem)] bg-black/75 border border-[#24382f] p-2 sm:p-2.5 space-y-1.5 backdrop-blur-sm">
                             {/* Name + Player XP Level Indicator */}
-                            <div className="flex justify-between items-center">
-                                <span className="text-xs md:text-sm font-black uppercase text-white tracking-wider truncate">
+                            <div className="flex justify-between items-center gap-2 min-w-0">
+                                <span className="min-w-0 text-[11px] sm:text-xs md:text-sm font-black uppercase text-white tracking-wider truncate">
                                     {player.title}
                                 </span>
                                 <span className="px-2 py-0.5 bg-[#b9f046] text-black font-black text-[10px] tracking-widest">
@@ -1072,7 +1072,7 @@ export const PlayGamePage: React.FC = () => {
                                     <span className="text-cyan-300 font-bold truncate max-w-[140px]">
                                         {getLocationName(currentDepth)}
                                     </span>
-                                    <span className="text-[#9cb19e]">
+                                    <span className="text-[#9cb19e] whitespace-nowrap">
                                         WAVE {currentWave} / {WAVES_PER_LEVEL}
                                     </span>
                                 </div>
@@ -1101,13 +1101,13 @@ export const PlayGamePage: React.FC = () => {
 
                     {/* TOP-CENTER BOSS HEALTH BAR */}
                     {activeBoss && (
-                        <div className="absolute top-3 md:top-4 left-1/2 -translate-x-1/2 w-[48%] md:w-[44%] z-20 bg-black/85 border-2 border-red-600 px-3 py-2 shadow-[0_0_20px_rgba(220,38,38,0.4)]">
-                            <div className="flex justify-between items-center text-[11px] font-black uppercase tracking-wider mb-1">
-                                <span className="text-red-400 flex items-center gap-1.5">
+                        <div className="absolute top-2 right-2 sm:top-3 sm:right-3 md:top-4 md:right-4 w-[calc(100%-1rem)] sm:w-[48%] md:w-[44%] max-w-md z-20 bg-black/85 border-2 border-red-600 px-2 sm:px-3 py-1.5 sm:py-2 shadow-[0_0_20px_rgba(220,38,38,0.4)]">
+                            <div className="flex justify-between items-center gap-2 text-[9px] sm:text-[11px] font-black uppercase tracking-wider mb-1">
+                                <span className="text-red-400 flex items-center gap-1.5 min-w-0">
                                     <span>👑</span>
-                                    <span>{activeBoss.name}</span>
+                                    <span className="truncate">{activeBoss.name}</span>
                                 </span>
-                                <span className="text-white">
+                                <span className="text-white whitespace-nowrap">
                                     {activeBoss.currentHp} / {activeBoss.maxHp} HP
                                 </span>
                             </div>
@@ -1123,9 +1123,9 @@ export const PlayGamePage: React.FC = () => {
                     )}
 
                     {/* COMBAT STAGE: Left Player / Right Enemies */}
-                    <div className="relative z-10 flex-1 flex items-center justify-between pt-20 pb-4 px-8 md:px-14 pr-12 md:pr-20">
+                    <div className="relative z-10 flex-1 min-h-0 flex items-end justify-between gap-2 pt-28 sm:pt-24 pb-4 px-2 sm:px-6 md:px-14 pr-2 sm:pr-8 md:pr-20">
                         {/* LEFT SIDE: Player Placeholder Sprite Facing Right */}
-                        <div className="relative flex flex-col items-center self-end mb-6">
+                        <div className="relative flex flex-col items-center self-end mb-3 sm:mb-6 shrink-0">
                             {renderFloatingTexts("player")}
 
                             {player.activeShield > 0 && (
@@ -1136,7 +1136,7 @@ export const PlayGamePage: React.FC = () => {
 
                             {/* Player Sprite Facing Right */}
                             <div
-                                className={`w-24 h-28 md:w-28 md:h-32 bg-[#172d24] border-2 border-[#b9f046] shadow-[0_0_18px_rgba(185,240,70,0.25)] flex flex-col items-center justify-center relative transition-transform duration-200 p-1.5 overflow-hidden ${
+                                className={`w-20 h-24 sm:w-24 sm:h-28 md:w-28 md:h-32 bg-[#172d24] border-2 border-[#b9f046] shadow-[0_0_18px_rgba(185,240,70,0.25)] flex flex-col items-center justify-center relative transition-transform duration-200 p-1.5 overflow-hidden ${
                                     !isPlayerTurn ? "opacity-90" : "scale-105"
                                 }`}
                             >
@@ -1144,7 +1144,7 @@ export const PlayGamePage: React.FC = () => {
                                     <img
                                         src={playerSpriteUrl}
                                         alt={player.title}
-                                        className="w-16 h-16 md:w-20 md:h-20 object-contain pixelated select-none"
+                                        className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 object-contain pixelated select-none"
                                         onError={() => setPlayerSpriteError(true)}
                                     />
                                 ) : (
@@ -1158,22 +1158,22 @@ export const PlayGamePage: React.FC = () => {
                             </div>
 
                             {/* Shadow Base */}
-                            <div className="w-24 h-2.5 bg-black/60 rounded-full mt-1.5 blur-[1px]" />
+                            <div className="w-20 sm:w-24 h-2.5 bg-black/60 rounded-full mt-1.5 blur-[1px]" />
                         </div>
 
                         {/* RIGHT SIDE: Enemies in Zig-Zag Checkerboard Pattern (max 4 rows per column) */}
-                        <div className="flex items-center justify-end gap-6 md:gap-8">
+                        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-4 md:gap-8">
                             {enemies.length === 0 ? (
                                 <div className="text-xs text-[#789077] uppercase tracking-widest italic pr-8">
                                     {waveBanner ? "" : "No enemies in sight..."}
                                 </div>
                             ) : (
                                 enemyColumns.map((colEnemies, colIdx) => (
-                                    <div key={`col-${colIdx}`} className="flex flex-col gap-2 md:gap-2.5">
+                                    <div key={`col-${colIdx}`} className="flex flex-col gap-2 md:gap-2.5 shrink-0">
                                         {colEnemies.map((enemy, rowIdx) => {
                                             // Checkerboard zig-zag offset on odd rows
                                             const zigzagOffset =
-                                                rowIdx % 2 === 1 ? "translate-x-4 md:translate-x-5" : "";
+                                                rowIdx % 2 === 1 ? "translate-x-2 sm:translate-x-4 md:translate-x-5" : "";
 
                                             return (
                                                 <div
@@ -1215,8 +1215,8 @@ export const PlayGamePage: React.FC = () => {
                                                     <div
                                                         className={`flex flex-col items-center justify-center border-2 transition-all ${
                                                             enemy.isBoss
-                                                                ? "w-20 h-24 md:w-24 md:h-28 bg-[#2b1212] border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.35)]"
-                                                                : "w-14 h-14 md:w-16 md:h-16 bg-[#1d171c] border-red-800/80 shadow-[0_0_10px_rgba(0,0,0,0.6)]"
+                                                                ? "w-16 h-20 sm:w-20 sm:h-24 md:w-24 md:h-28 bg-[#2b1212] border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.35)]"
+                                                                : "w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-[#1d171c] border-red-800/80 shadow-[0_0_10px_rgba(0,0,0,0.6)]"
                                                         }`}
                                                     >
                                                         <span
@@ -1241,7 +1241,7 @@ export const PlayGamePage: React.FC = () => {
                                                     {/* Shadow Base */}
                                                     <div
                                                         className={`${
-                                                            enemy.isBoss ? "w-20" : "w-12"
+                                                            enemy.isBoss ? "w-16 sm:w-20 md:w-24" : "w-10 sm:w-12 md:w-12"
                                                         } h-1.5 bg-black/60 rounded-full mt-1 blur-[1px]`}
                                                     />
                                                 </div>
@@ -1264,12 +1264,12 @@ export const PlayGamePage: React.FC = () => {
 
                     {/* Level-Up Stat Allocation Pop-up */}
                     {pendingStatPoints > 0 && player.currentHp > 0 && (
-                        <div className="absolute inset-0 z-40 bg-black/80 flex items-center justify-center p-4">
-                            <div className="w-full max-w-md bg-[#0c1613] border-2 border-[#b9f046] p-5 shadow-[0_0_30px_rgba(185,240,70,0.35)] text-center">
+                        <div className="absolute inset-0 z-40 bg-black/80 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+                            <div className="w-full max-w-md max-h-full overflow-y-auto bg-[#0c1613] border-2 border-[#b9f046] p-3 sm:p-5 shadow-[0_0_30px_rgba(185,240,70,0.35)] text-center">
                                 <div className="text-[10px] text-[#b9f046] font-bold tracking-widest uppercase mb-1">
                                     ★ LEVEL UP ★
                                 </div>
-                                <h2 className="text-xl font-black text-white uppercase tracking-wider mb-1">
+                                <h2 className="text-lg sm:text-xl font-black text-white uppercase tracking-wider mb-1">
                                     XP Level {currentLevel} Reached!
                                 </h2>
                                 <p className="text-xs text-[#9cb19e] mb-4">
@@ -1277,7 +1277,7 @@ export const PlayGamePage: React.FC = () => {
                                     (<span className="text-[#b9f046] font-bold">{pendingStatPoints} remaining</span>):
                                 </p>
 
-                                <div className="grid grid-cols-2 gap-2.5 text-left">
+                                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 text-left">
                                     <button
                                         type="button"
                                         onClick={() => handleAllocateStat("hp")}
@@ -1334,26 +1334,26 @@ export const PlayGamePage: React.FC = () => {
 
                     {/* Player Defeat Overlay */}
                     {player.currentHp <= 0 && (
-                        <div className="absolute inset-0 z-40 bg-black/85 flex flex-col items-center justify-center p-6 text-center">
-                            <div className="text-4xl mb-2">💀</div>
-                            <h2 className="text-2xl font-black text-red-500 uppercase tracking-widest mb-2">
+                        <div className="absolute inset-0 z-40 bg-black/85 flex flex-col items-center justify-center p-3 sm:p-6 text-center overflow-y-auto">
+                            <div className="text-3xl sm:text-4xl mb-2">💀</div>
+                            <h2 className="text-xl sm:text-2xl font-black text-red-500 uppercase tracking-wider sm:tracking-widest mb-2">
                                 FALLEN IN THE SEWERS
                             </h2>
-                            <p className="text-xs text-[#9cb19e] mb-5">
+                            <p className="text-[11px] sm:text-xs text-[#9cb19e] mb-5 max-w-md leading-relaxed">
                                 {player.title} fell at Depth {currentDepth} (Wave {currentWave}) with{" "}
                                 {totalXp} XP.
                             </p>
-                            <div className="flex gap-3">
+                            <div className="flex flex-col min-[400px]:flex-row gap-3 w-full max-w-md justify-center">
                                 <button
                                     type="button"
                                     onClick={handleFinishRun}
-                                    className="px-5 py-2.5 bg-red-600 hover:bg-red-500 text-white font-bold text-xs uppercase tracking-wider"
+                                    className="w-full min-[400px]:w-auto px-5 py-3 bg-red-600 hover:bg-red-500 text-white font-bold text-xs uppercase tracking-wider"
                                 >
                                     END & RECORD RUN
                                 </button>
                                 <Link
                                     to="/"
-                                    className="px-5 py-2.5 bg-[#14201c] border border-[#293d33] hover:border-[#b9f046] text-xs font-bold uppercase tracking-wider"
+                                    className="w-full min-[400px]:w-auto px-5 py-3 bg-[#14201c] border border-[#293d33] hover:border-[#b9f046] text-xs font-bold uppercase tracking-wider"
                                 >
                                     MAIN MENU
                                 </Link>
@@ -1381,14 +1381,14 @@ export const PlayGamePage: React.FC = () => {
                     </div>
 
                     {/* Battle Log Panel */}
-                    <div className="md:col-span-5 border-2 border-[#22352d] bg-[#0c1613] p-3 flex flex-col justify-between">
-                        <div className="flex justify-between items-center pb-2 mb-2 border-b border-[#182620] text-[11px] uppercase tracking-wider">
+                    <div className="md:col-span-5 min-w-0 border-2 border-[#22352d] bg-[#0c1613] p-2.5 sm:p-3 flex flex-col justify-between">
+                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5 pb-2 mb-2 border-b border-[#182620] text-[11px] uppercase tracking-wider">
                             <span className="font-bold text-[#8ca872]">Battle Log</span>
-                            <span className="text-[10px] text-[#556954]">
+                            <span className="text-[9px] sm:text-[10px] text-[#556954]">
                                 ATK {player.attack} · DEF {player.defense} · CRIT {player.crit_chance}%
                             </span>
                         </div>
-                        <div className="flex-1 max-h-44 overflow-y-auto space-y-1 pr-1 text-[11px]">
+                        <div className="flex-1 min-h-0 max-h-36 sm:max-h-44 overflow-y-auto space-y-1 pr-1 text-[11px] break-words">
                             {battleLogs.map((entry) => {
                                 const toneClass =
                                     entry.tone === "player"
@@ -1412,8 +1412,12 @@ export const PlayGamePage: React.FC = () => {
             </main>
 
             {/* Footer */}
-            <footer className="max-w-6xl w-full mx-auto text-[10px] text-[#556954] tracking-widest uppercase border-t border-[#1b2b23] pt-3 mt-3 flex justify-between items-center">
-                <div>{journeyConfig.cheatsEnabled ? "PRESS ` TO TOGGLE DEV CONSOLE" : "COMBAT ARENA"}</div>
+            <footer className="max-w-6xl w-full mx-auto text-[9px] sm:text-[10px] text-[#556954] tracking-wider sm:tracking-widest uppercase border-t border-[#1b2b23] pt-3 mt-3 flex flex-wrap justify-between items-center gap-2">
+                <div>
+                    {journeyConfig.cheatsEnabled
+                        ? "PRESS ` TO TOGGLE DEV CONSOLE"
+                        : "COMBAT ARENA"}
+                </div>
                 <div>THE SEWER. THE CROWN.</div>
             </footer>
         </div>

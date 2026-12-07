@@ -61,10 +61,10 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
     };
 
     return (
-        <div className="combat-action-menu border-2 border-[#22352d] bg-[#0c1613] text-[#b6c7b5] p-4 font-mono">
+        <div className="combat-action-menu min-w-0 border-2 border-[#22352d] bg-[#0c1613] text-[#b6c7b5] p-3 sm:p-4 font-mono">
             {/* Turn Choice: Combat vs. Item */}
-            <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#182620]">
-                <div className="flex gap-2">
+            <div className="flex flex-col gap-2 mb-3 pb-2 border-b border-[#182620] sm:flex-row sm:items-center sm:justify-between">
+                <div className="grid grid-cols-2 gap-2 sm:flex">
                     <button
                         type="button"
                         disabled={!isPlayerTurn}
@@ -73,7 +73,7 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
                             setMode("combat");
                             setSelectedAction(null);
                         }}
-                        className={`px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider border transition-colors disabled:opacity-40 ${
+                        className={`min-w-0 px-2 py-2 sm:px-3.5 sm:py-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider border transition-colors disabled:opacity-40 ${
                             mode === "combat"
                                 ? "bg-[#b9f046] text-black border-[#b9f046]"
                                 : "bg-[#14201c] text-[#789077] border-[#293d33] hover:text-white"
@@ -89,7 +89,7 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
                             setMode("item");
                             setSelectedAction(null);
                         }}
-                        className={`px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider border transition-colors disabled:opacity-40 ${
+                        className={`min-w-0 px-2 py-2 sm:px-3.5 sm:py-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider border transition-colors disabled:opacity-40 ${
                             mode === "item"
                                 ? "bg-[#b9f046] text-black border-[#b9f046]"
                                 : "bg-[#14201c] text-[#789077] border-[#293d33] hover:text-white"
@@ -100,7 +100,7 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
                 </div>
 
                 <span
-                    className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 border ${
+                    className={`self-start sm:self-auto text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 border ${
                         isPlayerTurn
                             ? "text-[#b9f046] border-[#b9f046]/50 bg-[#b9f046]/10"
                             : "text-yellow-300 border-yellow-500/40 bg-yellow-500/10 animate-pulse"
@@ -112,17 +112,17 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
 
             {/* Combat Actions List */}
             {mode === "combat" && !selectedAction && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
                     {actions.map((act) => (
                         <button
                             key={act.id}
                             type="button"
                             disabled={!isPlayerTurn || (act.category === "offensive" && livingEnemies.length === 0)}
                             onClick={() => handleActionClick(act)}
-                            className="p-2.5 bg-[#111917] hover:bg-[#16241f] border border-[#24382f] hover:border-[#b9f046] text-left transition flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="min-w-0 p-2.5 bg-[#111917] hover:bg-[#16241f] border border-[#24382f] hover:border-[#b9f046] text-left transition flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                             <div className="flex justify-between items-center mb-1">
-                                <span className="font-bold text-sm text-white uppercase tracking-wide">
+                                <span className="min-w-0 font-bold text-sm text-white uppercase tracking-wide">
                                     {act.name}
                                 </span>
                                 <span
@@ -135,7 +135,7 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
                                     {act.category}
                                 </span>
                             </div>
-                            <p className="text-[11px] text-[#789077] mb-1.5 leading-snug">{act.description}</p>
+                            <p className="text-[11px] text-[#789077] mb-1.5 leading-snug break-words">{act.description}</p>
                             <div className="text-[10px] text-[#9cb19e] flex flex-wrap gap-3">
                                 <span>ACC: {act.accuracy}%</span>
                                 {act.basePower !== undefined && <span>PWR: {act.basePower}x</span>}
@@ -167,14 +167,14 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
                             [ Cancel ]
                         </button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
                         {livingEnemies.map((enemy) => (
                             <button
                                 key={enemy.id}
                                 type="button"
                                 disabled={!isPlayerTurn}
                                 onClick={() => handleEnemyTargetClick(enemy.id)}
-                                className="p-2.5 bg-[#1a1111] border border-red-800/70 hover:border-[#b9f046] hover:bg-[#241616] text-xs text-left transition"
+                                className="min-w-0 p-2.5 bg-[#1a1111] border border-red-800/70 hover:border-[#b9f046] hover:bg-[#241616] text-xs text-left transition"
                             >
                                 <div className="flex justify-between items-center font-bold text-white">
                                     <span>{enemy.name}</span>
@@ -195,9 +195,9 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
 
             {/* Item List */}
             {mode === "item" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
                     {inventory.length === 0 ? (
-                        <p className="text-xs text-[#556954] italic col-span-2 py-4 text-center">
+                        <p className="text-xs text-[#556954] italic col-span-full py-4 text-center">
                             No items in inventory.
                         </p>
                     ) : (
@@ -207,7 +207,7 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
                                 type="button"
                                 disabled={!isPlayerTurn || invItem.quantity <= 0}
                                 onClick={() => onUseItem(invItem)}
-                                className="p-2.5 bg-[#111917] hover:bg-[#16241f] border border-[#24382f] hover:border-[#b9f046] text-left transition disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="min-w-0 p-2.5 bg-[#111917] hover:bg-[#16241f] border border-[#24382f] hover:border-[#b9f046] text-left transition disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                                 <div className="flex justify-between font-bold text-xs text-white mb-1">
                                     <span>{invItem.item.name}</span>
