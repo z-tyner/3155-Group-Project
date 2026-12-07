@@ -13,6 +13,7 @@ import PlayGamePage from "./pages/PlayGamePage.js";
 import { useAuth } from "./context/AuthContext.js";
 import CreatePost from "./pages/CreatePost.js";
 import PostDetail from "./pages/PostDetail.js";
+import ProfilePage from "./pages/ProfilePage.js";
 
 export const App: React.FC = () => {
   const navigate = useNavigate();
@@ -53,7 +54,10 @@ export const App: React.FC = () => {
         <Route path="/forum" element={<Forum />} />
         <Route path="/forums" element={<Forum />} />
         <Route path="/forum/create" element={<CreatePost />} />
-        <Route path="/forum/:id" element={<PostDetail />} />  
+        <Route path="/forum/:id" element={<PostDetail />} />
+
+        {/* User Profile */}
+        <Route path="/profile" element={<ProfilePage />} />
       </Routes>
     </div>
   );

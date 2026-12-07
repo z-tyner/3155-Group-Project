@@ -5,8 +5,9 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import * as authApi from "../services/authApi.js";
+import * as userApi from "../services/userApi.js";
 import { getStoredToken } from "../services/api.js";
-import type { User, SignupCredentials, LoginCredentials } from "../types/user.js";
+import type { User, SignupCredentials, LoginCredentials, UserProfileUpdate } from "../types/user.js";
 
 interface AuthContextType {
     user: User | null;
@@ -15,6 +16,7 @@ interface AuthContextType {
     loading: boolean;
     login: (credentials: LoginCredentials) => Promise<void>;
     signup: (credentials: SignupCredentials) => Promise<void>;
+    updateUser: (data: UserProfileUpdate) => Promise<void>;
     logout: () => void;
 }
 
@@ -63,6 +65,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setToken(res.token);
     };
 
+    const updateUser = async (data: UserProfileUpdate) => {
+        const updatedUser = await userApi.updateCurrentUser(data);
+        setUser(updatedUser);
+    };
+
     const logout = () => {
         authApi.logout();
         setUser(null);
@@ -78,6 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 loading,
                 login,
                 signup,
+                updateUser,
                 logout,
             }}
         >

@@ -22,7 +22,7 @@ export const MAIN_MENU_ASSETS = {
 };
 
 export interface MenuItem {
-    id: "new_journey" | "continue" | "custom_content" | "options" | "social" | "log_out";
+    id: "new_journey" | "continue" | "profile" |"custom_content" | "options" | "social" | "log_out";
     label: string;
     description?: string;
     path: string;
@@ -55,6 +55,12 @@ export const MainMenuPage: React.FC<MainMenuPageProps> = ({
             id: "continue",
             label: "CONTINUE",
             path: "/continue-journey",
+        },
+        {
+            id: "profile",
+            label: "PROFILE",
+            description: "View account information and custom creations.",
+            path: "/profile",
         },
         {
             id: "custom_content",
