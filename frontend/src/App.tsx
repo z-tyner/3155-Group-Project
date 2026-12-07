@@ -13,7 +13,6 @@ import PlayGamePage from "./pages/PlayGamePage.js";
 import { useAuth } from "./context/AuthContext.js";
 import CreatePost from "./pages/CreatePost.js";
 import PostDetail from "./pages/PostDetail.js";
-import HomeDashboardPage from "./pages/HomeDashboardPage.js";
 
 export const App: React.FC = () => {
   const navigate = useNavigate();
