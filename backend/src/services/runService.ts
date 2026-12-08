@@ -16,6 +16,7 @@ export interface RunProgressData {
 export interface CompleteRunData {
     score: number;
     level_reached: number;
+    leaderboard_eligible?: boolean;
 }
 
 // Check that a character exists before attaching it to a run
@@ -30,7 +31,11 @@ export async function characterExists(characterId: number) {
 }
 
 // Start a new run at score 0, stage 0
-export async function createRun(userId: number, characterId: number | null) {
+export async function createRun(
+    userId: number,
+    characterId: number | null,
+    leaderboardEligible: boolean = true
+) {
     const run = await db
         .insertInto("runs")
         .values({
@@ -38,6 +43,7 @@ export async function createRun(userId: number, characterId: number | null) {
             character_id: characterId,
             score: 0,
             level_reached: 0,
+            leaderboard_eligible: leaderboardEligible,
         })
         .returningAll()
         .executeTakeFirstOrThrow();
@@ -142,13 +148,25 @@ export async function updateRunProgress(runId: number, userId: number, data: Run
 
 // Finish a run with its final score and stage. A run can only be completed once.
 export async function completeRun(runId: number, userId: number, data: CompleteRunData) {
+    const updatePayload: {
+        score: number;
+        level_reached: number;
+        completed_at: Date;
+        leaderboard_eligible?: boolean;
+    } = {
+        score: data.score,
+        level_reached: data.level_reached,
+        completed_at: new Date(),
+    };
+
+    // Only allow disqualifying a run, never re-enabling eligibility if already false
+    if (data.leaderboard_eligible === false) {
+        updatePayload.leaderboard_eligible = false;
+    }
+
     const run = await db
         .updateTable("runs")
-        .set({
-            score: data.score,
-            level_reached: data.level_reached,
-            completed_at: new Date(),
-        })
+        .set(updatePayload)
         .where("id", "=", runId)
         .where("user_id", "=", userId)
         .where("completed_at", "is", null)

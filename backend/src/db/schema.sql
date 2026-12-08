@@ -41,6 +41,7 @@ CREATE TABLE runs(
     character_id INTEGER REFERENCES characters (id),
     score DOUBLE PRECISION NOT NULL,
     level_reached INTEGER NOT NULL,
+    leaderboard_eligible BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMPTZ NOT NULL,
     completed_at TIMESTAMPTZ
 );

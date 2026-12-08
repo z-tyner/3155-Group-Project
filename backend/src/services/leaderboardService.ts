@@ -22,7 +22,8 @@ function completedRuns() {
             "runs.level_reached",
             "runs.completed_at",
         ])
-        .where("runs.completed_at", "is not", null);
+        .where("runs.completed_at", "is not", null)
+        .where("runs.leaderboard_eligible", "=", true);
 }
 
 // Highest scoring runs. Ties go to whoever finished first.
@@ -57,6 +58,7 @@ export async function getTopPlayers(limit: number) {
             sql<number>`round(avg(runs.score)::numeric, 2)::float`.as("average_score"),
         ])
         .where("runs.completed_at", "is not", null)
+        .where("runs.leaderboard_eligible", "=", true)
         .groupBy(["users.id", "users.username"])
         .orderBy("best_score", "desc")
         .limit(limit)

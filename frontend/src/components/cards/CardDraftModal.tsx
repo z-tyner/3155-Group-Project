@@ -8,7 +8,6 @@ import React, { useState, useEffect, useCallback } from "react";
 import * as cardApi from "../../services/cardApi.js";
 import { pickFallbackDraftCards, pickItemDraftCard } from "../../game/systems/DeckSystem.js";
 import { CardItem } from "./CardItem.js";
-import { useAudio } from "../../context/AudioContext.js";
 import type { Card } from "../../types/card.js";
 
 interface CardDraftModalProps {
@@ -30,7 +29,6 @@ export const CardDraftModal: React.FC<CardDraftModalProps> = ({
     onPickCard,
     onSkipDraft,
 }) => {
-    const { playSfx } = useAudio();
     const [options, setOptions] = useState<Card[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
 
@@ -60,7 +58,6 @@ export const CardDraftModal: React.FC<CardDraftModalProps> = ({
             .finally(() => {
                 if (mounted) {
                     setLoading(false);
-                    playSfx("/assets/audio/sfx/card_draw.wav");
                 }
             });
 

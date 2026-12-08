@@ -11,6 +11,7 @@ export interface Run {
     character_id: number | null;
     score: number;
     level_reached: number;
+    leaderboard_eligible?: boolean;
     created_at: Date;
     completed_at: Date | null; // null while the run is still in progress
     character_title?: string | null;

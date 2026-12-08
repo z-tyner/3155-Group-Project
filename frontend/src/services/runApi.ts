@@ -14,10 +14,16 @@ export async function getRunById(id: number): Promise<RunWithCards> {
     return await apiRequest<RunWithCards>(`/runs/${id}`);
 }
 
-export async function createRun(characterId: number | null): Promise<Run> {
+export async function createRun(
+    characterId: number | null,
+    leaderboardEligible: boolean = true
+): Promise<Run> {
     return await apiRequest<Run>("/runs", {
         method: "POST",
-        body: JSON.stringify({ character_id: characterId }),
+        body: JSON.stringify({
+            character_id: characterId,
+            leaderboard_eligible: leaderboardEligible,
+        }),
     });
 }
 
@@ -40,7 +46,7 @@ export async function updateRunProgress(
 
 export async function completeRun(
     runId: number,
-    finalData: { score: number; level_reached: number }
+    finalData: { score: number; level_reached: number; leaderboard_eligible?: boolean }
 ): Promise<Run> {
     return await apiRequest<Run>(`/runs/${runId}/complete`, {
         method: "POST",

@@ -102,9 +102,9 @@ export const ITEM_CATALOG: Item[] = [
     {
         id: 111,
         name: "Flashbang Spores",
-        description: "Blinds and stuns ALL enemies for 1 turn.",
+        description: "Blinds and stuns ALL enemies for 2 turns.",
         effect_type: "stun",
-        value: 1,
+        value: 2,
         rarity: "rare",
     },
     {

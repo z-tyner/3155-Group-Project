@@ -64,8 +64,13 @@ export async function createRun(req: Request, res: Response, next: NextFunction)
             return;
         }
 
-        const { character_id } = req.body ?? {};
+        const { character_id, leaderboard_eligible } = req.body ?? {};
         let characterId: number | null = null;
+
+        if (leaderboard_eligible !== undefined && typeof leaderboard_eligible !== "boolean") {
+            res.status(400).json({ message: "leaderboard_eligible must be a boolean." });
+            return;
+        }
 
         if (character_id !== undefined && character_id !== null) {
             if (typeof character_id !== "number" || !Number.isInteger(character_id) || character_id <= 0) {
@@ -81,7 +86,11 @@ export async function createRun(req: Request, res: Response, next: NextFunction)
             characterId = character_id;
         }
 
-        const run = await runService.createRun(userId, characterId);
+        const run = await runService.createRun(
+            userId,
+            characterId,
+            leaderboard_eligible ?? true
+        );
         res.status(201).json(run);
     } catch (error) {
         next(error);
@@ -244,14 +253,23 @@ export async function completeRun(req: Request, res: Response, next: NextFunctio
             return;
         }
 
-        const { score, level_reached } = req.body ?? {};
+        const { score, level_reached, leaderboard_eligible } = req.body ?? {};
 
         if (!isValidScore(score) || !isValidLevel(level_reached)) {
             res.status(400).json({ message: "score (>= 0) and level_reached (integer >= 0) are required." });
             return;
         }
 
-        const run = await runService.completeRun(runId, userId, { score, level_reached });
+        if (leaderboard_eligible !== undefined && typeof leaderboard_eligible !== "boolean") {
+            res.status(400).json({ message: "leaderboard_eligible must be a boolean." });
+            return;
+        }
+
+        const run = await runService.completeRun(runId, userId, {
+            score,
+            level_reached,
+            leaderboard_eligible,
+        });
 
         if (!run) {
             res.status(404).json({ message: "Run not found, already completed, or access denied." });

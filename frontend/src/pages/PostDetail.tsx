@@ -159,6 +159,8 @@ const PostDetail: React.FC = () => {
                 { content: newComment.trim() }
             );
 
+            playSfx("/assets/audio/sfx/ForumsPost.wav");
+
             setComments((previousComments) => [
                 ...previousComments,
                 createdComment,
@@ -620,6 +622,7 @@ const PostDetail: React.FC = () => {
                                     <div className="flex justify-end">
                                         <button
                                             type="submit"
+                                            data-sfx="custom"
                                             disabled={submitting || !newComment.trim()}
                                             className="px-6 py-2.5 bg-[#b9f046] text-black text-xs font-bold uppercase tracking-wider hover:bg-[#d2ff6b] shadow-[0_0_15px_rgba(185,240,70,0.25)] disabled:opacity-50 transition-colors"
                                         >

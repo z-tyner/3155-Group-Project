@@ -9,6 +9,8 @@ import { useAuth } from "../context/AuthContext.js";
 import { useAudio } from "../context/AudioContext.js";
 import { apiRequest } from "../services/api.js";
 import * as postApi from "../services/postApi.js";
+import * as leaderboardApi from "../services/leaderboardApi.js";
+import type { LeaderboardRunEntry } from "../services/leaderboardApi.js";
 import type { Post } from "../types/post.js";
 import type { User } from "../types/user.js";
 
@@ -18,6 +20,8 @@ export const Forum: React.FC = () => {
     const { playSfx } = useAudio();
 
     const [posts, setPosts] = useState<Post[]>([]);
+    const [topRuns, setTopRuns] = useState<LeaderboardRunEntry[]>([]);
+    const [leaderboardLoading, setLeaderboardLoading] = useState<boolean>(true);
     const [usernames, setUsernames] = useState<Record<number, string>>({});
     const [searchTerm, setSearchTerm] = useState<string>("");
     const [sortOrder, setSortOrder] = useState<string>("newest");
@@ -111,6 +115,18 @@ export const Forum: React.FC = () => {
 
         loadPosts();
 
+        leaderboardApi
+            .getTopScores(5)
+            .then((runs) => {
+                if (isActive) setTopRuns(runs);
+            })
+            .catch(() => {
+                if (isActive) setTopRuns([]);
+            })
+            .finally(() => {
+                if (isActive) setLeaderboardLoading(false);
+            });
+
         return () => {
             isActive = false;
         };
@@ -196,6 +212,78 @@ export const Forum: React.FC = () => {
                     <p className="text-xs md:text-sm text-[#789077] mt-2 tracking-widest uppercase">
                         Discuss strategies, trade tips, and read burrow announcements.
                     </p>
+                </section>
+
+                {/* Top 5 Sewer Leaderboard */}
+                <section className="bg-[#0c1613]/90 border-2 border-[#22352d] shadow-[0_0_25px_rgba(0,0,0,0.6)] p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#182620] pb-3">
+                        <div className="flex items-center gap-2.5">
+                            <span className="text-lg">🏆</span>
+                            <div>
+                                <h2 className="text-sm md:text-base font-black uppercase tracking-widest text-[#b9f046]">
+                                    Top 5 Sewer Runs
+                                </h2>
+                                <p className="text-[10px] text-[#789077] uppercase tracking-wider">
+                                    Standard &amp; custom-character runs without cheats or custom cards
+                                </p>
+                            </div>
+                        </div>
+                        <Link
+                            to="/leaderboard"
+                            className="px-3 py-1.5 bg-[#14201c] border border-[#293d33] text-[#9cb19e] hover:border-[#b9f046] hover:text-[#b9f046] text-[10px] font-bold uppercase tracking-wider transition-colors"
+                        >
+                            FULL LEADERBOARD →
+                        </Link>
+                    </div>
+
+                    {leaderboardLoading ? (
+                        <div className="py-4 text-center text-xs text-[#789077] uppercase tracking-widest animate-pulse">
+                            Loading top runs...
+                        </div>
+                    ) : topRuns.length === 0 ? (
+                        <div className="py-4 text-center text-xs text-[#789077]">
+                            No eligible completed runs yet. Complete a run without cheats or custom cards to claim #1!
+                        </div>
+                    ) : (
+                        <div className="divide-y divide-[#182620]">
+                            <div className="grid grid-cols-12 text-[10px] uppercase tracking-widest text-[#789077] pb-2 font-bold">
+                                <span className="col-span-2">Rank</span>
+                                <span className="col-span-4">Username</span>
+                                <span className="col-span-3 hidden sm:block">Depth / Rat</span>
+                                <span className="col-span-6 sm:col-span-3 text-right">XP Accumulated</span>
+                            </div>
+                            {topRuns.map((entry, idx) => (
+                                <div
+                                    key={entry.run_id}
+                                    className="grid grid-cols-12 items-center py-2 text-xs"
+                                >
+                                    <span
+                                        className={`col-span-2 font-black ${
+                                            idx === 0
+                                                ? "text-yellow-300"
+                                                : idx === 1
+                                                ? "text-slate-300"
+                                                : idx === 2
+                                                ? "text-amber-500"
+                                                : "text-[#789077]"
+                                        }`}
+                                    >
+                                        #{idx + 1}
+                                    </span>
+                                    <span className="col-span-4 font-bold text-white truncate pr-2">
+                                        @{entry.username}
+                                    </span>
+                                    <span className="col-span-3 hidden sm:block text-[11px] text-[#9cb19e] truncate pr-2">
+                                        Depth {entry.level_reached}
+                                        {entry.character_title ? ` · ${entry.character_title}` : ""}
+                                    </span>
+                                    <span className="col-span-6 sm:col-span-3 text-right font-black text-[#b9f046]">
+                                        {Math.round(entry.score).toLocaleString()} XP
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </section>
 
                 {/* Controls & Filter Bar */}

@@ -7,6 +7,7 @@
 export class AudioController {
     private currentMusic: HTMLAudioElement | null = null;
     private currentMusicSrc: string | null = null;
+    private activeMusicElements: Set<HTMLAudioElement> = new Set();
     private musicGeneration: number = 0;
     private masterVolume: number = 0.7;
     private musicVolume: number = 0.6;
@@ -29,8 +30,16 @@ export class AudioController {
         this.sfxVolume = Math.max(0, Math.min(1, sfxVolume));
         this.muted = muted;
 
+        const effectiveVol = this.getEffectiveMusicVolume();
         if (this.currentMusic) {
-            this.currentMusic.volume = this.getEffectiveMusicVolume();
+            this.currentMusic.volume = effectiveVol;
+            if (effectiveVol <= 0) {
+                try {
+                    this.currentMusic.pause();
+                } catch {}
+            } else if (this.currentMusic.paused && this.currentMusicSrc) {
+                this.currentMusic.play().catch(() => {});
+            }
         }
     }
 
@@ -46,9 +55,15 @@ export class AudioController {
 
     public playMusic(src: string): void {
         if (!src) return;
+        const effectiveVol = this.getEffectiveMusicVolume();
+
         if (this.currentMusicSrc === src && this.currentMusic) {
-            this.currentMusic.volume = this.getEffectiveMusicVolume();
-            if (this.currentMusic.paused) {
+            this.currentMusic.volume = effectiveVol;
+            if (effectiveVol <= 0) {
+                try {
+                    this.currentMusic.pause();
+                } catch {}
+            } else if (this.currentMusic.paused) {
                 this.currentMusic.play().catch(() => {});
             }
             return;
@@ -60,21 +75,33 @@ export class AudioController {
         try {
             const audio = new Audio(src);
             audio.loop = true;
-            audio.volume = this.getEffectiveMusicVolume();
+            audio.volume = effectiveVol;
             this.currentMusic = audio;
             this.currentMusicSrc = src;
+            this.activeMusicElements.add(audio);
+
+            if (effectiveVol <= 0) {
+                return;
+            }
 
             const playPromise = audio.play();
             if (playPromise && typeof playPromise.then === "function") {
                 playPromise
                     .then(() => {
-                        // If track changed or stopped while play() was resolving, immediately halt this stream
-                        if (this.musicGeneration !== gen || this.currentMusic !== audio) {
+                        // If track changed, stopped, or muted while play() was resolving, immediately halt this stream
+                        if (
+                            this.musicGeneration !== gen ||
+                            this.currentMusic !== audio ||
+                            this.getEffectiveMusicVolume() <= 0
+                        ) {
                             try {
                                 audio.pause();
                                 audio.currentTime = 0;
-                                audio.removeAttribute("src");
-                                audio.load();
+                                if (this.musicGeneration !== gen) {
+                                    audio.removeAttribute("src");
+                                    audio.load();
+                                    this.activeMusicElements.delete(audio);
+                                }
                             } catch {}
                         }
                     })
@@ -87,8 +114,7 @@ export class AudioController {
 
     public stopMusic(): void {
         this.musicGeneration++;
-        if (this.currentMusic) {
-            const audio = this.currentMusic;
+        for (const audio of this.activeMusicElements) {
             try {
                 audio.pause();
                 audio.currentTime = 0;
@@ -96,6 +122,7 @@ export class AudioController {
                 audio.load();
             } catch {}
         }
+        this.activeMusicElements.clear();
         this.currentMusic = null;
         this.currentMusicSrc = null;
     }

@@ -229,9 +229,13 @@ export const PlayGamePage: React.FC = () => {
     // Play level or boss background music for the active encounter
     const hasBossActive = enemies.some((e) => e.isBoss && e.currentHp > 0);
     useEffect(() => {
+        if (isVictory || player.currentHp <= 0) {
+            stopMusic();
+            return;
+        }
         const bossTrack = hasBossActive ? getBossMusicPath(currentDepth) : null;
         playMusic(bossTrack || getLevelMusicPath(currentDepth));
-    }, [currentDepth, hasBossActive, playMusic]);
+    }, [currentDepth, hasBossActive, isVictory, player.currentHp, playMusic, stopMusic]);
 
     // Stop music when leaving combat screen
     useEffect(() => {
@@ -726,7 +730,7 @@ export const PlayGamePage: React.FC = () => {
     const handlePickDraftCard = useCallback(
         async (card: Card) => {
             if (!pendingDraft) return;
-            playSfx("/assets/audio/sfx/menu_select.wav");
+            playSfx("/assets/audio/sfx/card_draw.wav");
 
             const nextDeck = addCardToDeck(draftedCards, card);
             setDraftedCards(nextDeck);
@@ -1138,7 +1142,7 @@ export const PlayGamePage: React.FC = () => {
                 spawnFloatingText(target.id, "STUNNED!", "miss");
             }
             appendLog(
-                `Used ${itemEntry.item.name}, blinding and stunning ALL enemies for ${itemEntry.item.value} turn!`,
+                `Used ${itemEntry.item.name}, blinding and stunning ALL enemies for ${itemEntry.item.value} turn${itemEntry.item.value > 1 ? "s" : ""}!`,
                 "player"
             );
         } else if (itemEntry.item.effect_type === "lifesteal") {
@@ -1365,7 +1369,7 @@ export const PlayGamePage: React.FC = () => {
             <main className="flex-1 min-h-0 flex flex-col items-center max-w-6xl mx-auto w-full gap-2.5">
                 {/* Combat Arena Viewport */}
                 <section
-                    className="relative w-full flex-1 min-h-[280px] md:min-h-0 bg-[#0a1310] border-2 border-[#22352d] shadow-[0_0_30px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col justify-between"
+                    className="relative w-full flex-1 min-h-[340px] md:min-h-0 bg-[#0a1310] border-2 border-[#22352d] shadow-[0_0_30px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col justify-between"
                     style={{
                         backgroundImage:
                             `url('${getLevelBackgroundPath(currentDepth)}')`,
@@ -1377,9 +1381,9 @@ export const PlayGamePage: React.FC = () => {
                     {/* Arena Floor Gradient Overlay */}
                     <div className="absolute inset-x-0 bottom-0 h-[36%] bg-gradient-to-t from-[#060a08]/90 via-[#0c1713]/40 to-transparent pointer-events-none" />
 
-                    {/* TOP-LEFT HUD: Health Bar, Level/Wave Progress Bar, XP Bar & Level Indicator */}
-                    <div className="absolute top-2 left-2 sm:top-3 sm:left-3 md:top-4 md:left-4 z-20 pointer-events-none">
-                        <div className="w-48 sm:w-56 md:w-64 max-w-[calc(100vw-1rem)] bg-black/75 border border-[#24382f] p-2 sm:p-2.5 space-y-1.5 backdrop-blur-sm">
+                    {/* TOP HUD ROW: Player Stats (Left) + Boss Health Bar (Right) */}
+                    <div className="relative z-20 shrink-0 flex flex-col sm:flex-row items-stretch sm:items-start justify-between gap-2 p-2 sm:p-3 md:p-4 pointer-events-none">
+                        <div className="w-full sm:w-56 md:w-64 bg-black/75 border border-[#24382f] p-2 sm:p-2.5 space-y-1.5 backdrop-blur-sm">
                             {/* Name + Player XP Level Indicator */}
                             <div className="flex justify-between items-center gap-2 min-w-0">
                                 <span className="min-w-0 text-[11px] sm:text-xs md:text-sm font-black uppercase text-white tracking-wider truncate">
@@ -1455,33 +1459,33 @@ export const PlayGamePage: React.FC = () => {
                                 </div>
                             </div>
                         </div>
+
+                        {/* TOP-RIGHT BOSS HEALTH BAR */}
+                        {activeBoss && (
+                            <div className="w-full sm:w-[48%] md:w-[44%] max-w-md bg-black/85 border-2 border-red-600 px-2 sm:px-3 py-1.5 sm:py-2 shadow-[0_0_20px_rgba(220,38,38,0.4)]">
+                                <div className="flex justify-between items-center gap-2 text-[9px] sm:text-[11px] font-black uppercase tracking-wider mb-1">
+                                    <span className="text-red-400 flex items-center gap-1.5 min-w-0">
+                                        <span>👑</span>
+                                        <span className="truncate">{activeBoss.name}</span>
+                                    </span>
+                                    <span className="text-white whitespace-nowrap">
+                                        {activeBoss.currentHp} / {activeBoss.maxHp} HP
+                                    </span>
+                                </div>
+                                <div className="w-full h-3 bg-[#1f1111] border border-red-800 overflow-hidden">
+                                    <div
+                                        className="h-full bg-gradient-to-r from-red-700 to-red-500 transition-all duration-300"
+                                        style={{
+                                            width: `${Math.min(100, Math.max(0, (activeBoss.currentHp / activeBoss.maxHp) * 100))}%`,
+                                        }}
+                                    />
+                                </div>
+                            </div>
+                        )}
                     </div>
 
-                    {/* TOP-CENTER BOSS HEALTH BAR */}
-                    {activeBoss && (
-                        <div className="absolute top-2 right-2 sm:top-3 sm:right-3 md:top-4 md:right-4 w-[calc(100%-1rem)] sm:w-[48%] md:w-[44%] max-w-md z-20 bg-black/85 border-2 border-red-600 px-2 sm:px-3 py-1.5 sm:py-2 shadow-[0_0_20px_rgba(220,38,38,0.4)]">
-                            <div className="flex justify-between items-center gap-2 text-[9px] sm:text-[11px] font-black uppercase tracking-wider mb-1">
-                                <span className="text-red-400 flex items-center gap-1.5 min-w-0">
-                                    <span>👑</span>
-                                    <span className="truncate">{activeBoss.name}</span>
-                                </span>
-                                <span className="text-white whitespace-nowrap">
-                                    {activeBoss.currentHp} / {activeBoss.maxHp} HP
-                                </span>
-                            </div>
-                            <div className="w-full h-3 bg-[#1f1111] border border-red-800 overflow-hidden">
-                                <div
-                                    className="h-full bg-gradient-to-r from-red-700 to-red-500 transition-all duration-300"
-                                    style={{
-                                        width: `${Math.min(100, Math.max(0, (activeBoss.currentHp / activeBoss.maxHp) * 100))}%`,
-                                    }}
-                                />
-                            </div>
-                        </div>
-                    )}
-
                     {/* COMBAT STAGE: Left Player / Right Enemies */}
-                    <div className="relative z-10 flex-1 min-h-0 flex items-end justify-between gap-2 pt-28 sm:pt-24 pb-4 px-2 sm:px-6 md:px-14 pr-2 sm:pr-8 md:pr-20">
+                    <div className="relative z-10 flex-1 min-h-0 flex items-end justify-between gap-2 pt-2 pb-3 sm:pb-4 px-2 sm:px-6 md:px-14 pr-2 sm:pr-8 md:pr-20">
                         {/* LEFT SIDE: Player Placeholder Sprite Facing Right */}
                         <div className="relative flex flex-col items-center self-end mb-3 sm:mb-6 shrink-0">
                             {renderFloatingTexts("player")}
@@ -1525,14 +1529,14 @@ export const PlayGamePage: React.FC = () => {
                         </div>
 
                         {/* RIGHT SIDE: Enemies in Zig-Zag Checkerboard Pattern (max 4 rows per column) */}
-                        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-4 md:gap-8">
+                        <div className="flex min-w-0 flex-1 h-full items-end justify-end gap-2 sm:gap-4 md:gap-8 overflow-y-auto pt-4">
                             {enemies.length === 0 ? (
                                 <div className="text-xs text-[#789077] uppercase tracking-widest italic pr-8">
                                     {waveBanner ? "" : "No enemies in sight..."}
                                 </div>
                             ) : (
                                 enemyColumns.map((colEnemies, colIdx) => (
-                                    <div key={`col-${colIdx}`} className="flex flex-col gap-2 md:gap-2.5 shrink-0">
+                                    <div key={`col-${colIdx}`} className="flex flex-col gap-1.5 sm:gap-2 md:gap-2.5 shrink-0">
                                         {colEnemies.map((enemy, rowIdx) => {
                                             // Checkerboard zig-zag offset on odd rows
                                             const zigzagOffset =
@@ -1547,7 +1551,7 @@ export const PlayGamePage: React.FC = () => {
 
                                                     {/* Small Health Bar above non-boss enemy heads */}
                                                     {!enemy.isBoss && (
-                                                        <div className="w-20 mb-0.5 bg-black/85 border border-[#2a3f35] px-1 py-0.5">
+                                                        <div className="w-16 sm:w-20 mb-0.5 bg-black/85 border border-[#2a3f35] px-1 py-0.5">
                                                             <div className="flex justify-between text-[8px] leading-none mb-0.5">
                                                                 <span className="text-white font-bold truncate max-w-[50px]">
                                                                     {enemy.name}
@@ -1648,6 +1652,7 @@ export const PlayGamePage: React.FC = () => {
                                 <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 text-left">
                                     <button
                                         type="button"
+                                        data-sfx="custom"
                                         onClick={() => handleAllocateStat("hp")}
                                         className="p-3 bg-[#111917] hover:bg-[#16241f] border border-[#293d33] hover:border-[#b9f046] transition"
                                     >
@@ -1658,6 +1663,7 @@ export const PlayGamePage: React.FC = () => {
                                     </button>
                                     <button
                                         type="button"
+                                        data-sfx="custom"
                                         onClick={() => handleAllocateStat("attack")}
                                         className="p-3 bg-[#111917] hover:bg-[#16241f] border border-[#293d33] hover:border-[#b9f046] transition"
                                     >
@@ -1668,6 +1674,7 @@ export const PlayGamePage: React.FC = () => {
                                     </button>
                                     <button
                                         type="button"
+                                        data-sfx="custom"
                                         onClick={() => handleAllocateStat("defense")}
                                         className="p-3 bg-[#111917] hover:bg-[#16241f] border border-[#293d33] hover:border-[#b9f046] transition"
                                     >
@@ -1678,6 +1685,7 @@ export const PlayGamePage: React.FC = () => {
                                     </button>
                                     <button
                                         type="button"
+                                        data-sfx="custom"
                                         disabled={player.crit_chance >= 100}
                                         onClick={() => handleAllocateStat("crit_chance")}
                                         className={`p-3 border transition ${

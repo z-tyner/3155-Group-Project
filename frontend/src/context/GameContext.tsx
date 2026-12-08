@@ -92,7 +92,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsLoading(true);
         setError(null);
         try {
-            const newRun = await runApi.createRun(character.id);
+            const isLeaderboardEligible =
+                !config.cheatsEnabled &&
+                (config.includedCustomCardIds?.length ?? 0) === 0;
+            const newRun = await runApi.createRun(character.id, isLeaderboardEligible);
             setActiveRun(newRun);
             setSelectedCharacter(character);
             updateJourneyConfig({
@@ -172,7 +175,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const completeActiveRun = async (score: number, levelReached: number): Promise<void> => {
         if (!activeRun) return;
         try {
-            await runApi.completeRun(activeRun.id, { score, level_reached: levelReached });
+            const isLeaderboardEligible =
+                !journeyConfig.cheatsEnabled &&
+                (journeyConfig.includedCustomCardIds?.length ?? 0) === 0;
+            await runApi.completeRun(activeRun.id, {
+                score,
+                level_reached: levelReached,
+                ...(isLeaderboardEligible ? {} : { leaderboard_eligible: false }),
+            });
             setActiveRun(null);
             localStorage.removeItem(STORAGE_KEY_ACTIVE_RUN_ID);
         } catch (err: any) {

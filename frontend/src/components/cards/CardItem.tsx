@@ -102,6 +102,7 @@ export const CardItem: React.FC<CardItemProps> = ({
     return (
         <button
             type="button"
+            data-sfx={interactive ? "custom" : undefined}
             disabled={!interactive}
             onClick={() => interactive && onSelect?.(card)}
             className={`group relative w-full text-left bg-[#0c1613] border-2 p-4 flex flex-col justify-between transition-all duration-150 font-mono ${
