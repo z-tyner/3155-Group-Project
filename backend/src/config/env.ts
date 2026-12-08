@@ -27,4 +27,5 @@ export const env = {
     AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY || '',
     S3_BUCKET_NAME: process.env.S3_BUCKET_NAME || '',
     S3_PUBLIC_BASE_URL: process.env.S3_PUBLIC_BASE_URL || '',
+    GROQ_API_KEY: process.env.GROQ_API_KEY || '',
 };

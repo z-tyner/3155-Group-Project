@@ -8,17 +8,9 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.js";
-import { apiRequest } from "../../services/api.js";
+import * as aiApi from "../../services/aiApi.js";
 import * as cardApi from "../../services/cardApi.js";
 import { CARD_RARITIES, type Card, type CardRarity, type EffectType } from "../../types/card.js";
-
-interface GeneratedCardPreview {
-    title: string;
-    description: string;
-    effect_type: EffectType;
-    value: number;
-    image_url: string;
-}
 
 const EFFECT_META: Record<
     EffectType,
@@ -125,7 +117,11 @@ export const CardMutator: React.FC = () => {
                     setCustomCards(cards);
                 }
             })
-            .catch(() => {})
+            .catch((err: Error) => {
+                if (mounted) {
+                    setErrorMessage(err.message || "Failed to load your custom cards.");
+                }
+            })
             .finally(() => {
                 if (mounted) setLoadingList(false);
             });
@@ -164,10 +160,7 @@ export const CardMutator: React.FC = () => {
 
         setIsMutating(true);
         try {
-            const generated = await apiRequest<GeneratedCardPreview>("/ai/generate-card", {
-                method: "POST",
-                body: JSON.stringify({ prompt: cleanedPrompt }),
-            });
+            const generated = await aiApi.generateCard(cleanedPrompt);
             setEditingCardId(null);
             setTitle(generated.title);
             setDescription(generated.description);
@@ -508,9 +501,7 @@ export const CardMutator: React.FC = () => {
                                         src={imageUrl}
                                         alt={title || "Card Art"}
                                         className="w-full h-full object-cover pixelated"
-                                        onError={(e) => {
-                                            (e.target as HTMLElement).style.display = "none";
-                                        }}
+                                        onError={() => setImageUrl("")}
                                     />
                                 ) : (
                                     <span className="select-none text-[#43574c]">{effectMeta.icon}</span>
@@ -583,9 +574,7 @@ export const CardMutator: React.FC = () => {
                                                             src={card.image_url}
                                                             alt={card.title}
                                                             className="w-full h-full object-cover pixelated"
-                                                            onError={(e) => {
-                                                                (e.target as HTMLElement).style.display = "none";
-                                                            }}
+                                                            onError={() => setImageUrl("")}
                                                         />
                                                     ) : (
                                                         <span>{meta.icon}</span>
