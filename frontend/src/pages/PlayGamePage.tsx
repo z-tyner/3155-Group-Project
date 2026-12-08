@@ -1612,59 +1612,72 @@ export const PlayGamePage: React.FC = () => {
                                                     )}
 
                                                     {/* Enemy Sprite Facing Left */}
-                                                    <div
-                                                        className={`flex flex-col items-center justify-center border-2 transition-all overflow-hidden p-1 ${
-                                                            enemy.isBoss
-                                                                ? "w-16 h-20 sm:w-20 sm:h-24 md:w-24 md:h-28 bg-[#2b1212]/80 border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.35)]"
-                                                                : "w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-[#1d171c]/80 border-red-800/80 shadow-[0_0_10px_rgba(0,0,0,0.6)]"
-                                                        }`}
-                                                    >
-                                                        <img
-                                                            src={
-                                                                enemyPoseOverrides[enemy.id] === "attack"
-                                                                    ? getEnemyAttackSpriteUrl(enemy)
-                                                                    : enemyPoseOverrides[enemy.id] === "hurt"
-                                                                    ? getEnemyHurtSpriteUrl(enemy)
-                                                                    : enemy.spriteUrl
-                                                            }
-                                                            alt={enemy.name}
-                                                            className={`${
-                                                                enemy.isBoss
-                                                                    ? "w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20"
-                                                                    : "w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14"
-                                                            } object-contain pixelated -scale-x-100 select-none`}
-                                                            onError={(e) => {
-                                                                const img = e.currentTarget as HTMLImageElement;
-                                                                if (img.src !== enemy.spriteUrl && !img.src.endsWith(enemy.spriteUrl)) {
-                                                                    img.src = enemy.spriteUrl;
-                                                                } else {
-                                                                    img.style.display = "none";
-                                                                }
-                                                            }}
-                                                        />
-                                                        {enemy.isBoss && (
-                                                            <span className="text-[8px] text-red-300 font-bold uppercase tracking-wider mt-0.5">
-                                                                BOSS
-                                                            </span>
-                                                        )}
-                                                        {enemy.lingeringEffects && enemy.lingeringEffects.length > 0 && (
-                                                            <span className="text-[8px] text-emerald-300 font-bold">
-                                                                ☣ {Math.max(...enemy.lingeringEffects.map((e) => e.remainingTurns))}T
-                                                            </span>
-                                                        )}
-                                                        {(enemy.stunTurns ?? 0) > 0 && (
-                                                            <span className="text-[8px] text-yellow-300 font-bold">
-                                                                ⚡ STUN
-                                                            </span>
-                                                        )}
-                                                    </div>
+                                                    {(() => {
+                                                        const isMonster = isMonsterEnemy(enemy);
+                                                        const boxSizeClass = enemy.isBoss
+                                                            ? "w-24 h-28 sm:w-28 sm:h-32 md:w-32 md:h-36 bg-[#2b1212]/80 border-red-500 shadow-[0_0_24px_rgba(239,68,68,0.4)]"
+                                                            : isMonster
+                                                            ? "w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 bg-[#25181e]/85 border-orange-500/80 shadow-[0_0_14px_rgba(249,115,22,0.28)]"
+                                                            : "w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-[#1d171c]/80 border-red-800/80 shadow-[0_0_10px_rgba(0,0,0,0.6)]";
+                                                        const imgSizeClass = enemy.isBoss
+                                                            ? "w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28"
+                                                            : isMonster
+                                                            ? "w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20"
+                                                            : "w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14";
+                                                        const shadowSizeClass = enemy.isBoss
+                                                            ? "w-20 sm:w-24 md:w-28"
+                                                            : isMonster
+                                                            ? "w-14 sm:w-16 md:w-20"
+                                                            : "w-10 sm:w-12 md:w-14";
 
-                                                    {/* Shadow Base */}
-                                                    <div
-                                                        className={`${
-                                                            enemy.isBoss ? "w-16 sm:w-20 md:w-24" : "w-10 sm:w-12 md:w-12"
-                                                        } h-1.5 bg-black/60 rounded-full mt-1 blur-[1px]`}
-                                                    />
+                                                        return (
+                                                            <>
+                                                                <div
+                                                                    className={`flex flex-col items-center justify-center border-2 transition-all overflow-hidden p-1 ${boxSizeClass}`}
+                                                                >
+                                                                    <img
+                                                                        src={
+                                                                            enemyPoseOverrides[enemy.id] === "attack"
+                                                                                ? getEnemyAttackSpriteUrl(enemy)
+                                                                                : enemyPoseOverrides[enemy.id] === "hurt"
+                                                                                ? getEnemyHurtSpriteUrl(enemy)
+                                                                                : enemy.spriteUrl
+                                                                        }
+                                                                        alt={enemy.name}
+                                                                        className={`${imgSizeClass} object-contain pixelated -scale-x-100 select-none`}
+                                                                        onError={(e) => {
+                                                                            const img = e.currentTarget as HTMLImageElement;
+                                                                            if (img.src !== enemy.spriteUrl && !img.src.endsWith(enemy.spriteUrl)) {
+                                                                                img.src = enemy.spriteUrl;
+                                                                            } else {
+                                                                                img.style.display = "none";
+                                                                            }
+                                                                        }}
+                                                                    />
+                                                                    {enemy.isBoss && (
+                                                                        <span className="text-[8px] text-red-300 font-bold uppercase tracking-wider mt-0.5">
+                                                                            BOSS
+                                                                        </span>
+                                                                    )}
+                                                                    {enemy.lingeringEffects && enemy.lingeringEffects.length > 0 && (
+                                                                        <span className="text-[8px] text-emerald-300 font-bold">
+                                                                            ☣ {Math.max(...enemy.lingeringEffects.map((e) => e.remainingTurns))}T
+                                                                        </span>
+                                                                    )}
+                                                                    {(enemy.stunTurns ?? 0) > 0 && (
+                                                                        <span className="text-[8px] text-yellow-300 font-bold">
+                                                                            ⚡ STUN
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+
+                                                                {/* Shadow Base */}
+                                                                <div
+                                                                    className={`${shadowSizeClass} h-1.5 bg-black/60 rounded-full mt-1 blur-[1px]`}
+                                                                />
+                                                            </>
+                                                        );
+                                                    })()}
                                                 </div>
                                             );
                                         })}
