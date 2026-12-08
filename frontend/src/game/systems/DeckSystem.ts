@@ -336,7 +336,160 @@ export const FALLBACK_PRESET_CARDS: Card[] = [
         image_url: "",
         created_at: "",
     },
+    {
+        id: -30,
+        user_id: null,
+        title: "Acidic Hide",
+        description: "Unique Passive: Every enemy that attacks you takes 15% of that damage back.",
+        effect_type: "shield",
+        value: 2,
+        rarity: "uncommon",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -31,
+        user_id: null,
+        title: "Acidic Bile",
+        description: "Unique Passive: Every other enemy takes 15% splash damage from your single-target attacks.",
+        effect_type: "damage",
+        value: 3,
+        rarity: "rare",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -32,
+        user_id: null,
+        title: "Additional Limbs",
+        description: "Unique Passive: Automatically deal 8 damage to the lowest-HP enemy at the end of your turn.",
+        effect_type: "damage",
+        value: 4,
+        rarity: "rare",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -33,
+        user_id: null,
+        title: "Suspicious Growths",
+        description: "Unique Passive: Gain +4 temporary Shield at the start of every enemy turn.",
+        effect_type: "shield",
+        value: 3,
+        rarity: "rare",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -34,
+        user_id: null,
+        title: "One with the Sludge",
+        description: "Unique Passive: Restore 15% of your Max HP whenever any enemy is defeated.",
+        effect_type: "heal",
+        value: 15,
+        rarity: "epic",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -35,
+        user_id: null,
+        title: "Radioactive Aura",
+        description: "Unique Passive: Every enemy loses 5% of their current HP at the start of their turn.",
+        effect_type: "damage",
+        value: 5,
+        rarity: "epic",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -36,
+        user_id: null,
+        title: "Exoskeleton",
+        description: "Unique Passive: Once per run, a lethal blow is negated, restoring 25% Max HP.",
+        effect_type: "shield",
+        value: 5,
+        rarity: "epic",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -37,
+        user_id: null,
+        title: "Nuclear Meltdown",
+        description: "Unique Passive: Once per level, dropping below 25% HP deals 40 damage to all enemies and grants invulnerability for 1 turn.",
+        effect_type: "damage",
+        value: 8,
+        rarity: "epic",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -38,
+        user_id: null,
+        title: "Rabbit Foot Charm",
+        description: "Unique Passive: Grants 100% Crit rate for the first 3 turns of each level.",
+        effect_type: "speed",
+        value: 2,
+        rarity: "epic",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -39,
+        user_id: null,
+        title: "Hydra Heads",
+        description: "Unique Passive: Doubles every offensive combat action you perform (strikes twice!).",
+        effect_type: "damage",
+        value: 6,
+        rarity: "epic",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -40,
+        user_id: null,
+        title: "Biohazard Crate",
+        description: "Grants a unique tactical combat item (Flashbang Spores, Vampire Fang Vial, or Plague Flask).",
+        effect_type: "item",
+        value: 12,
+        rarity: "rare",
+        image_url: "",
+        created_at: "",
+    },
+    {
+        id: -41,
+        user_id: null,
+        title: "Mutator's Toolbox",
+        description: "Grants a legendary combat item (Mutant Adrenaline or Crown Shard).",
+        effect_type: "item",
+        value: 15,
+        rarity: "epic",
+        image_url: "",
+        created_at: "",
+    },
 ];
+
+export const UNIQUE_PASSIVE_CARD_TITLES = new Set<string>([
+    "Acidic Hide",
+    "Acidic Bile",
+    "Additional Limbs",
+    "Suspicious Growths",
+    "One with the Sludge",
+    "Radioactive Aura",
+    "Exoskeleton",
+    "Nuclear Meltdown",
+    "Rabbit Foot Charm",
+    "Hydra Heads",
+]);
+
+export function isUniquePassiveCard(title: string): boolean {
+    return UNIQUE_PASSIVE_CARD_TITLES.has(title);
+}
+
+export function hasDeckCard(deck: DraftedCard[], title: string): boolean {
+    return deck.some((c) => c.title === title && c.quantity > 0);
+}
 
 /**
  * Adds a drafted card to the player's deck, incrementing quantity if already present.
@@ -391,6 +544,10 @@ export function computeDeckBonuses(deck: DraftedCard[]): DeckStatBonuses {
  * Converts a drafted offensive or defensive card into an active CombatAction ability.
  */
 export function cardToCombatAction(card: Card, quantity: number = 1): CombatAction | null {
+    if (isUniquePassiveCard(card.title)) {
+        return null;
+    }
+
     const qty = Math.max(1, quantity);
 
     if (card.effect_type === "damage") {

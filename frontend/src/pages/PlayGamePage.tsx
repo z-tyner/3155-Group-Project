@@ -18,16 +18,20 @@ import {
     addCardToDeck,
     applyDeckToPlayer,
     applyDraftedCardToPlayer,
+    hasDeckCard,
+    isUniquePassiveCard,
 } from "../game/systems/DeckSystem.js";
 import type { Card, DraftedCard } from "../types/card.js";
 import {
     executePlayerAction,
     executeEnemyAction,
+    executeEnemyHealAction,
     executeAoeSplash,
     tickEnemyLingeringEffects,
 } from "../game/systems/BattleSystem.js";
 import {
     WAVES_PER_LEVEL,
+    MAX_DEPTH,
     BOSS_ENTRANCE_SFX,
     MONSTER_ENTRANCE_SFX,
     spawnWaveEnemies,
@@ -41,6 +45,7 @@ import {
     getEnemyHurtSfx,
     isMonsterEnemy,
     isConventionalEnemy,
+    isApothecaryEnemy,
 } from "../game/systems/StageManager.js";
 import {
     calculateLevelProgress,
@@ -92,7 +97,7 @@ export const PlayGamePage: React.FC = () => {
         setPlayerSpriteError(false);
     }, [playerSpriteUrl]);
 
-    const initialDepth = Math.max(1, activeRun?.level_reached || 1);
+    const initialDepth = Math.min(MAX_DEPTH, Math.max(1, activeRun?.level_reached || 1));
     const initialXp = activeRun?.score ?? 0;
     const initialDeck: DraftedCard[] = (activeRun as RunWithCards | null)?.cards ?? [];
 
@@ -166,6 +171,10 @@ export const PlayGamePage: React.FC = () => {
 
     const [isPlayerTurn, setIsPlayerTurn] = useState<boolean>(true);
     const [isTransitioningWave, setIsTransitioningWave] = useState<boolean>(false);
+    const [isVictory, setIsVictory] = useState<boolean>(false);
+    const [turnsInLevel, setTurnsInLevel] = useState<number>(1);
+    const exoskeletonUsedRef = useRef<boolean>(false);
+    const meltdownUsedLevelRef = useRef<number | null>(null);
     const [waveBanner, setWaveBanner] = useState<string | null>(null);
     const [pendingDraft, setPendingDraft] = useState<{
         completedLevel: number;
@@ -188,7 +197,12 @@ export const PlayGamePage: React.FC = () => {
     const excludedDraftCardIds = useMemo(
         () =>
             draftedCards
-                .filter((c) => c.effect_type === "damage" || c.effect_type === "shield")
+                .filter(
+                    (c) =>
+                        c.effect_type === "damage" ||
+                        c.effect_type === "shield" ||
+                        isUniquePassiveCard(c.title)
+                )
                 .map((c) => c.id),
         [draftedCards]
     );
@@ -357,18 +371,33 @@ export const PlayGamePage: React.FC = () => {
         (
             defeatedEnemy: EnemyBattleState,
             runningXp: number,
-            logsBatch: { text: string; tone: BattleLogEntry["tone"] }[]
+            logsBatch: { text: string; tone: BattleLogEntry["tone"] }[],
+            playerTarget?: PlayerBattleState
         ): number => {
             const xpGain = calculateEnemyXpReward(
                 defeatedEnemy,
                 currentDepth,
                 journeyConfig.multipliers?.xpMultiplier ?? 1.0
             );
-            const nextXp = awardXp(xpGain);
+            awardXp(xpGain);
             logsBatch.push({
                 text: `${defeatedEnemy.name} defeated! +${xpGain} XP`,
                 tone: "reward",
             });
+
+            if (playerTarget && hasDeckCard(draftedCards, "One with the Sludge")) {
+                const healAmt = Math.max(1, Math.round(playerTarget.maxHp * 0.15));
+                const beforeHp = playerTarget.currentHp;
+                playerTarget.currentHp = Math.min(playerTarget.maxHp, playerTarget.currentHp + healAmt);
+                const actualHeal = playerTarget.currentHp - beforeHp;
+                if (actualHeal > 0) {
+                    spawnFloatingText("player", `+${actualHeal} HP`, "heal");
+                    logsBatch.push({
+                        text: `One with the Sludge restored ${actualHeal} HP!`,
+                        tone: "reward",
+                    });
+                }
+            }
 
             const dropMultiplier = journeyConfig.multipliers?.lootMultiplier ?? 1.0;
             const droppedItem = rollRareEnemyItemDrop(
@@ -389,11 +418,17 @@ export const PlayGamePage: React.FC = () => {
         [
             awardXp,
             currentDepth,
+            draftedCards,
             grantItemToInventory,
             journeyConfig.multipliers?.lootMultiplier,
             journeyConfig.multipliers?.xpMultiplier,
+            spawnFloatingText,
         ]
     );
+
+    const runEnemyTurnRef = useRef<
+        ((currentEnemies: EnemyBattleState[], currentPlayer: PlayerBattleState) => void) | null
+    >(null);
 
     // Trigger enemy turn sequence after player acts
     const runEnemyTurn = useCallback(
@@ -415,6 +450,33 @@ export const PlayGamePage: React.FC = () => {
                 const turnLogs: { text: string; tone: BattleLogEntry["tone"] }[] = [];
                 let runningXp = totalXp;
 
+                // Passive: Suspicious Growths (+4 Shield per enemy turn)
+                if (hasDeckCard(draftedCards, "Suspicious Growths")) {
+                    nextPlayer.activeShield += 4;
+                    spawnFloatingText("player", "+4 SHIELD", "shield");
+                    turnLogs.push({
+                        text: "Suspicious Growths granted +4 Shield.",
+                        tone: "player",
+                    });
+                }
+
+                // Passive: Radioactive Aura (5% current HP damage to all enemies at start of their turn)
+                if (hasDeckCard(draftedCards, "Radioactive Aura")) {
+                    for (const enemy of enemiesCopy) {
+                        if (enemy.currentHp <= 0) continue;
+                        const auraDmg = Math.max(1, Math.round(enemy.currentHp * 0.05));
+                        enemy.currentHp = Math.max(0, enemy.currentHp - auraDmg);
+                        spawnFloatingText(enemy.id, `☢ -${auraDmg}`, "damage");
+                        turnLogs.push({
+                            text: `Radioactive Aura burned ${enemy.name} for ${auraDmg} HP!`,
+                            tone: "player",
+                        });
+                        if (enemy.currentHp === 0) {
+                            runningXp = processEnemyDefeat(enemy, runningXp, turnLogs, nextPlayer);
+                        }
+                    }
+                }
+
                 // 1. Tick lingering damage-over-time effects
                 for (const enemy of enemiesCopy) {
                     if (enemy.currentHp <= 0) continue;
@@ -426,7 +488,7 @@ export const PlayGamePage: React.FC = () => {
                             tone: "player",
                         });
                         if (tick.defeated) {
-                            runningXp = processEnemyDefeat(enemy, runningXp, turnLogs);
+                            runningXp = processEnemyDefeat(enemy, runningXp, turnLogs, nextPlayer);
                         }
                     }
                 }
@@ -442,9 +504,10 @@ export const PlayGamePage: React.FC = () => {
                     return;
                 }
 
-                // 2. Surviving enemies attack
+                // 2. Surviving enemies act
                 for (const enemy of survivors) {
                     if (nextPlayer.currentHp <= 0) break;
+                    if (enemy.currentHp <= 0) continue;
 
                     // Skip the enemy's action if it is stunned
                     if (enemy.stunTurns && enemy.stunTurns > 0) {
@@ -458,12 +521,31 @@ export const PlayGamePage: React.FC = () => {
                         continue;
                     }
 
+                    // Apothecary enemies heal 1 other enemy per turn instead of attacking
+                    if (isApothecaryEnemy(enemy)) {
+                        const healResult = executeEnemyHealAction(enemy, survivors);
+                        if (healResult) {
+                            playSfx("/assets/audio/sfx/combat/item_use.wav");
+                            turnLogs.push({ text: healResult.logMessage, tone: "enemy" });
+                            if (healResult.healedTargetId && (healResult.healedAmount ?? 0) > 0) {
+                                spawnFloatingText(
+                                    healResult.healedTargetId,
+                                    `+${healResult.healedAmount} HP`,
+                                    "heal"
+                                );
+                            }
+                            continue;
+                        }
+                    }
+
                     playSfx(getEnemyAttackSfx(enemy));
 
                     const shieldBefore = nextPlayer.activeShield;
-                    const result = executeEnemyAction(enemy, nextPlayer);
+                    const result = executeEnemyAction(enemy, nextPlayer, {
+                        isMonster: isMonsterEnemy(enemy),
+                    });
                     const shieldAbsorbed = shieldBefore - nextPlayer.activeShield;
-                    
+
                     // Shielding stuns conventional enemies when it absorbs damage
                     if (
                         result.hit &&
@@ -485,23 +567,105 @@ export const PlayGamePage: React.FC = () => {
                             result.crit ? `CRIT! -${result.damageDealt}` : `-${result.damageDealt}`,
                             result.crit ? "crit" : "damage"
                         );
+                        if (result.stunApplied) {
+                            spawnFloatingText("player", "STUNNED!", "miss");
+                        }
+
+                        // Passive: Acidic Hide (reflect 15% of damage taken back to attacker)
+                        if (result.damageDealt > 0 && hasDeckCard(draftedCards, "Acidic Hide")) {
+                            const reflectDmg = Math.max(1, Math.round(result.damageDealt * 0.15));
+                            enemy.currentHp = Math.max(0, enemy.currentHp - reflectDmg);
+                            spawnFloatingText(enemy.id, `-${reflectDmg} ACID`, "damage");
+                            turnLogs.push({
+                                text: `Acidic Hide reflected ${reflectDmg} damage back to ${enemy.name}!`,
+                                tone: "player",
+                            });
+                            if (enemy.currentHp === 0) {
+                                runningXp = processEnemyDefeat(enemy, runningXp, turnLogs, nextPlayer);
+                            }
+                        }
+
+                        // Passive: Exoskeleton (negate killing blow once per run, restore 25% HP)
+                        if (
+                            nextPlayer.currentHp <= 0 &&
+                            !exoskeletonUsedRef.current &&
+                            hasDeckCard(draftedCards, "Exoskeleton")
+                        ) {
+                            exoskeletonUsedRef.current = true;
+                            const exoHeal = Math.max(1, Math.round(nextPlayer.maxHp * 0.25));
+                            nextPlayer.currentHp = exoHeal;
+                            spawnFloatingText("player", `EXOSKELETON +${exoHeal}`, "heal");
+                            turnLogs.push({
+                                text: `🛡 Exoskeleton shattered to negate the lethal blow and restored ${exoHeal} HP!`,
+                                tone: "reward",
+                            });
+                        }
+
+                        // Passive: Nuclear Meltdown (once per level when dropping below 25% HP)
+                        if (
+                            nextPlayer.currentHp > 0 &&
+                            nextPlayer.currentHp < nextPlayer.maxHp * 0.25 &&
+                            meltdownUsedLevelRef.current !== currentDepth &&
+                            hasDeckCard(draftedCards, "Nuclear Meltdown")
+                        ) {
+                            meltdownUsedLevelRef.current = currentDepth;
+                            nextPlayer.activeShield += 999;
+                            spawnFloatingText("player", "☢ MELTDOWN!", "shield");
+                            turnLogs.push({
+                                text: "☢ Nuclear Meltdown triggered! 40 toxic damage to all enemies + Invulnerable this turn!",
+                                tone: "reward",
+                            });
+                            for (const target of survivors) {
+                                if (target.currentHp <= 0) continue;
+                                target.currentHp = Math.max(0, target.currentHp - 40);
+                                spawnFloatingText(target.id, "-40 ☢", "damage");
+                                if (target.currentHp === 0) {
+                                    runningXp = processEnemyDefeat(target, runningXp, turnLogs, nextPlayer);
+                                }
+                            }
+                        }
                     }
                 }
 
+                const survivorsAfter = survivors.filter((e) => e.currentHp > 0);
+                setEnemies(survivorsAfter);
                 appendLogs(turnLogs);
+
+                if (nextPlayer.currentHp > 0 && survivorsAfter.length === 0) {
+                    nextPlayer.activeShield = 0;
+                    setPlayer(nextPlayer);
+                    handleWaveClearedRef.current?.(runningXp, nextPlayer);
+                    return;
+                }
+
                 // Shield only lasts through the enemy turn
                 nextPlayer.activeShield = 0;
                 setPlayer(nextPlayer);
 
                 if (nextPlayer.currentHp <= 0) {
                     appendLog(`${nextPlayer.title} was defeated in the sewer!`, "system");
+                } else if (nextPlayer.stunTurns && nextPlayer.stunTurns > 0) {
+                    const unstunnedPlayer: PlayerBattleState = {
+                        ...nextPlayer,
+                        stunTurns: Math.max(0, nextPlayer.stunTurns - 1),
+                    };
+                    setTimeout(() => {
+                        setPlayer(unstunnedPlayer);
+                        appendLog(
+                            `⚡ ${unstunnedPlayer.title} is stunned and skips their turn!`,
+                            "enemy"
+                        );
+                        runEnemyTurnRef.current?.(survivorsAfter, unstunnedPlayer);
+                    }, 900);
                 } else {
                     setIsPlayerTurn(true);
                 }
             }, 850);
         },
-        [appendLog, appendLogs, playSfx, processEnemyDefeat, spawnFloatingText, totalXp]
+        [appendLog, appendLogs, currentDepth, draftedCards, playSfx, processEnemyDefeat, spawnFloatingText, totalXp]
     );
+
+    runEnemyTurnRef.current = runEnemyTurn;
 
     // Transition into the next depth after level completion & card drafting
     const advanceToDepth = useCallback(
@@ -515,6 +679,7 @@ export const PlayGamePage: React.FC = () => {
                 );
                 setCurrentDepth(nextDepth);
                 setCurrentWave(1);
+                setTurnsInLevel(1);
                 setEnemies(nextEnemies);
                 const hasBoss = nextEnemies.some((e) => e.isBoss);
                 if (hasBoss) {
@@ -643,9 +808,27 @@ export const PlayGamePage: React.FC = () => {
                 return;
             }
 
-            // Final wave of the level cleared -> level completion, save progress & open card draft
+            // Final wave of the level cleared -> check for final boss victory or level completion
             playSfx("/assets/audio/sfx/stage_clear.wav");
             const wasBoss = isBossEncounter(currentDepth, currentWave);
+
+            if (currentDepth >= MAX_DEPTH) {
+                setIsVictory(true);
+                setIsPlayerTurn(false);
+                setIsTransitioningWave(false);
+                appendLog(
+                    "👑 VICTORY! You defeated the Verminking and claimed the Sewer Crown!",
+                    "reward"
+                );
+                if (activeRun) {
+                    await completeActiveRun(updatedXp, MAX_DEPTH);
+                    showNotification("👑 VICTORY! Run completed & recorded!");
+                } else {
+                    showNotification("👑 VICTORY! The Verminking has fallen!");
+                }
+                return;
+            }
+
             const playerCopy: PlayerBattleState = {
                 ...currentPlayerState,
                 acquiredActions: [...currentPlayerState.acquiredActions],
@@ -678,6 +861,7 @@ export const PlayGamePage: React.FC = () => {
         [
             activeRun,
             appendLog,
+            completeActiveRun,
             currentDepth,
             currentWave,
             journeyConfig.enemySpawnRate,
@@ -692,13 +876,16 @@ export const PlayGamePage: React.FC = () => {
 
     // Handle player combat action selection
     const handleSelectAction = (action: CombatAction, targetEnemyId?: string) => {
-        if (!isPlayerTurn || isTransitioningWave || player.currentHp <= 0) return;
+        if (!isPlayerTurn || isTransitioningWave || isVictory || player.currentHp <= 0) return;
 
         const playerCopy: PlayerBattleState = { ...player };
         const enemiesCopy: EnemyBattleState[] = enemies.map((e) => ({
             ...e,
             lingeringEffects: e.lingeringEffects ? [...e.lingeringEffects] : undefined,
         }));
+
+        // Increment turn counter in current level
+        setTurnsInLevel((prev) => prev + 1);
 
         if (action.category === "defensive" || action.targetType === "self") {
             const result = executePlayerAction(action, playerCopy);
@@ -710,58 +897,126 @@ export const PlayGamePage: React.FC = () => {
             return;
         }
 
-        const targetIdx = enemiesCopy.findIndex((e) => e.id === targetEnemyId && e.currentHp > 0);
-        if (targetIdx === -1) return;
+        const initialTargetIdx = enemiesCopy.findIndex((e) => e.id === targetEnemyId && e.currentHp > 0);
+        if (initialTargetIdx === -1) return;
 
-        const targetEnemy = enemiesCopy[targetIdx];
-        const result = executePlayerAction(action, playerCopy, targetEnemy);
-        const actionLogs: { text: string; tone: BattleLogEntry["tone"] }[] = [
-            { text: result.logMessage, tone: "player" },
-        ];
+        const actionLogs: { text: string; tone: BattleLogEntry["tone"] }[] = [];
         let updatedXp = totalXp;
 
-        if (!result.hit) {
-            playSfx("/assets/audio/sfx/combat/miss.wav");
-            spawnFloatingText(targetEnemy.id, "MISS!", "miss");
-        } else {
-            playSfx(
-                result.crit
-                    ? "/assets/audio/sfx/combat/player_crit.wav"
-                    : "/assets/audio/sfx/combat/player_attack.wav"
-            );
-            playSfx(getEnemyHurtSfx(targetEnemy));
-            spawnFloatingText(
-                targetEnemy.id,
-                result.crit ? `CRIT! -${result.damageDealt}` : `-${result.damageDealt}`,
-                result.crit ? "crit" : "damage"
-            );
+        // Rabbit Foot Charm: 100% crit chance for first 3 turns of each level
+        const rabbitCritActive =
+            hasDeckCard(draftedCards, "Rabbit Foot Charm") && turnsInLevel <= 3;
+        const strikeCount = hasDeckCard(draftedCards, "Hydra Heads") ? 2 : 1;
 
-            if (result.targetDefeated) {
-                updatedXp = processEnemyDefeat(targetEnemy, updatedXp, actionLogs);
+        for (let strike = 0; strike < strikeCount; strike++) {
+            const livingNow = enemiesCopy.filter((e) => e.currentHp > 0);
+            if (livingNow.length === 0) break;
+
+            let strikeIdx = initialTargetIdx;
+            if (enemiesCopy[strikeIdx].currentHp <= 0) {
+                strikeIdx = enemiesCopy.findIndex((e) => e.currentHp > 0);
+                if (strikeIdx === -1) break;
             }
 
-            // Apply AoE splash damage to orthogonally adjacent enemies if applicable
-            if (action.targetType === "adjacent_aoe" || action.targetType === "all_enemies") {
-                const splashHits = executeAoeSplash(
-                    action,
-                    playerCopy,
-                    result.damageDealt,
-                    targetIdx,
-                    enemiesCopy,
-                    MAX_ROWS_PER_COLUMN
+            if (strike === 1) {
+                actionLogs.push({
+                    text: "🐍 Hydra Heads triggered a second strike!",
+                    tone: "reward",
+                });
+            }
+
+            const targetEnemy = enemiesCopy[strikeIdx];
+            const effectivePlayer = rabbitCritActive
+                ? { ...playerCopy, crit_chance: 100 }
+                : playerCopy;
+            const result = executePlayerAction(action, effectivePlayer, targetEnemy);
+            actionLogs.push({ text: result.logMessage, tone: "player" });
+
+            if (!result.hit) {
+                playSfx("/assets/audio/sfx/combat/miss.wav");
+                spawnFloatingText(targetEnemy.id, "MISS!", "miss");
+            } else {
+                playSfx(
+                    result.crit
+                        ? "/assets/audio/sfx/combat/player_crit.wav"
+                        : "/assets/audio/sfx/combat/player_attack.wav"
                 );
-                for (const splash of splashHits) {
-                    spawnFloatingText(splash.enemyId, `-${splash.damageDealt} AOE`, "damage");
-                    actionLogs.push({
-                        text: `↳ Splash hit ${splash.enemyName} for ${splash.damageDealt} damage!`,
-                        tone: "player",
-                    });
-                    if (splash.defeated) {
-                        const defeatedSplash = enemiesCopy.find((e) => e.id === splash.enemyId);
-                        if (defeatedSplash) {
-                            updatedXp = processEnemyDefeat(defeatedSplash, updatedXp, actionLogs);
+                playSfx(getEnemyHurtSfx(targetEnemy));
+                spawnFloatingText(
+                    targetEnemy.id,
+                    result.crit ? `CRIT! -${result.damageDealt}` : `-${result.damageDealt}`,
+                    result.crit ? "crit" : "damage"
+                );
+
+                if (result.targetDefeated) {
+                    updatedXp = processEnemyDefeat(targetEnemy, updatedXp, actionLogs, playerCopy);
+                }
+
+                // Apply AoE splash damage to orthogonally adjacent enemies if applicable
+                if (action.targetType === "adjacent_aoe" || action.targetType === "all_enemies") {
+                    const splashHits = executeAoeSplash(
+                        action,
+                        playerCopy,
+                        result.damageDealt,
+                        strikeIdx,
+                        enemiesCopy,
+                        MAX_ROWS_PER_COLUMN
+                    );
+                    for (const splash of splashHits) {
+                        spawnFloatingText(splash.enemyId, `-${splash.damageDealt} AOE`, "damage");
+                        actionLogs.push({
+                            text: `↳ Splash hit ${splash.enemyName} for ${splash.damageDealt} damage!`,
+                            tone: "player",
+                        });
+                        if (splash.defeated) {
+                            const defeatedSplash = enemiesCopy.find((e) => e.id === splash.enemyId);
+                            if (defeatedSplash) {
+                                updatedXp = processEnemyDefeat(
+                                    defeatedSplash,
+                                    updatedXp,
+                                    actionLogs,
+                                    playerCopy
+                                );
+                            }
                         }
                     }
+                } else if (
+                    action.targetType === "single_enemy" &&
+                    hasDeckCard(draftedCards, "Acidic Bile")
+                ) {
+                    // Passive: Acidic Bile (15% splash to all other living enemies)
+                    const bileSplash = Math.max(1, Math.round(result.damageDealt * 0.15));
+                    for (let i = 0; i < enemiesCopy.length; i++) {
+                        if (i === strikeIdx) continue;
+                        const other = enemiesCopy[i];
+                        if (other.currentHp <= 0) continue;
+                        other.currentHp = Math.max(0, other.currentHp - bileSplash);
+                        spawnFloatingText(other.id, `-${bileSplash} BILE`, "damage");
+                        actionLogs.push({
+                            text: `↳ Acidic Bile splashed ${other.name} for ${bileSplash} damage!`,
+                            tone: "player",
+                        });
+                        if (other.currentHp === 0) {
+                            updatedXp = processEnemyDefeat(other, updatedXp, actionLogs, playerCopy);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Passive: Additional Limbs (8 damage to lowest-HP living enemy at end of player turn)
+        if (hasDeckCard(draftedCards, "Additional Limbs")) {
+            const livingAfter = enemiesCopy.filter((e) => e.currentHp > 0);
+            if (livingAfter.length > 0) {
+                const lowest = [...livingAfter].sort((a, b) => a.currentHp - b.currentHp)[0];
+                lowest.currentHp = Math.max(0, lowest.currentHp - 8);
+                spawnFloatingText(lowest.id, "-8 LIMB", "damage");
+                actionLogs.push({
+                    text: `Additional Limbs struck ${lowest.name} for 8 damage!`,
+                    tone: "player",
+                });
+                if (lowest.currentHp === 0) {
+                    updatedXp = processEnemyDefeat(lowest, updatedXp, actionLogs, playerCopy);
                 }
             }
         }
@@ -780,7 +1035,7 @@ export const PlayGamePage: React.FC = () => {
 
     // Use inventory item
     const handleUseItem = (itemEntry: InventoryItem) => {
-        if (!isPlayerTurn || isTransitioningWave || player.currentHp <= 0) return;
+        if (!isPlayerTurn || isTransitioningWave || isVictory || player.currentHp <= 0) return;
         if (itemEntry.quantity <= 0) return;
 
         playSfx("/assets/audio/sfx/combat/item_use.wav");
@@ -804,6 +1059,14 @@ export const PlayGamePage: React.FC = () => {
                 playerCopy.defense += atkBoost;
                 spawnFloatingText("player", `+${atkBoost} ATK/DEF`, "heal");
                 appendLog(`Used ${itemEntry.item.name}, gaining +${atkBoost} ATK and +${atkBoost} DEF!`, "reward");
+            } else if (itemEntry.item.id === 113) {
+                playerCopy.defense += atkBoost;
+                playerCopy.crit_chance = Math.min(100, playerCopy.crit_chance + 10);
+                spawnFloatingText("player", `+${atkBoost} ATK/DEF +10% CRIT`, "heal");
+                appendLog(
+                    `Used ${itemEntry.item.name}, gaining +${atkBoost} ATK, +${atkBoost} DEF, and +10% CRIT!`,
+                    "reward"
+                );
             } else {
                 playerCopy.crit_chance = Math.min(100, playerCopy.crit_chance + 8);
                 spawnFloatingText("player", `+${atkBoost} ATK +8% CRIT`, "heal");
@@ -821,7 +1084,56 @@ export const PlayGamePage: React.FC = () => {
                     },
                 ];
                 if (target.currentHp === 0) {
-                    updatedXp = processEnemyDefeat(target, updatedXp, itemLogs);
+                    updatedXp = processEnemyDefeat(target, updatedXp, itemLogs, playerCopy);
+                }
+                appendLogs(itemLogs);
+                enemiesCopy = enemiesCopy.filter((e) => e.currentHp > 0);
+            }
+        } else if (itemEntry.item.effect_type === "aoe_damage") {
+            const itemLogs: { text: string; tone: BattleLogEntry["tone"] }[] = [
+                {
+                    text: `Threw ${itemEntry.item.name} dealing ${itemEntry.item.value} true damage to ALL enemies!`,
+                    tone: "player",
+                },
+            ];
+            for (const target of enemiesCopy) {
+                target.currentHp = Math.max(0, target.currentHp - itemEntry.item.value);
+                spawnFloatingText(target.id, `-${itemEntry.item.value}`, "damage");
+                if (target.currentHp === 0) {
+                    updatedXp = processEnemyDefeat(target, updatedXp, itemLogs, playerCopy);
+                }
+            }
+            appendLogs(itemLogs);
+            enemiesCopy = enemiesCopy.filter((e) => e.currentHp > 0);
+        } else if (itemEntry.item.effect_type === "stun") {
+            for (const target of enemiesCopy) {
+                target.stunTurns = (target.stunTurns ?? 0) + itemEntry.item.value;
+                spawnFloatingText(target.id, "STUNNED!", "miss");
+            }
+            appendLog(
+                `Used ${itemEntry.item.name}, blinding and stunning ALL enemies for ${itemEntry.item.value} turn!`,
+                "player"
+            );
+        } else if (itemEntry.item.effect_type === "lifesteal") {
+            if (enemiesCopy.length > 0) {
+                const target = enemiesCopy[0];
+                const dealt = Math.min(target.currentHp, itemEntry.item.value);
+                target.currentHp = Math.max(0, target.currentHp - itemEntry.item.value);
+                const beforeHp = playerCopy.currentHp;
+                playerCopy.currentHp = Math.min(playerCopy.maxHp, playerCopy.currentHp + dealt);
+                const healed = playerCopy.currentHp - beforeHp;
+                spawnFloatingText(target.id, `-${itemEntry.item.value}`, "damage");
+                if (healed > 0) {
+                    spawnFloatingText("player", `+${healed} HP`, "heal");
+                }
+                const itemLogs: { text: string; tone: BattleLogEntry["tone"] }[] = [
+                    {
+                        text: `Used ${itemEntry.item.name}, dealing ${itemEntry.item.value} damage to ${target.name} and restoring ${healed} HP!`,
+                        tone: "player",
+                    },
+                ];
+                if (target.currentHp === 0) {
+                    updatedXp = processEnemyDefeat(target, updatedXp, itemLogs, playerCopy);
                 }
                 appendLogs(itemLogs);
                 enemiesCopy = enemiesCopy.filter((e) => e.currentHp > 0);
@@ -843,20 +1155,6 @@ export const PlayGamePage: React.FC = () => {
         } else {
             runEnemyTurn(enemiesCopy, playerCopy);
         }
-    };
-
-    // Manual Stage Clear utility button
-    const handleSimulateStageClear = async () => {
-        if (!activeRun || isTransitioningWave) return;
-        const nextDepth = currentDepth + 1;
-        const xpGain = Math.round(250 * (journeyConfig.multipliers?.xpMultiplier ?? 1.0));
-        const nextXp = awardXp(xpGain);
-        await updateProgress(nextXp, nextDepth);
-        setCurrentDepth(nextDepth);
-        setCurrentWave(1);
-        setEnemies(spawnWaveEnemies(nextDepth, 1, journeyConfig.enemySpawnRate));
-        showNotification(`✓ Progress Saved! Reached Depth ${nextDepth} (+${xpGain} XP)`);
-        appendLog(`Manual stage clear saved! Advanced to Depth ${nextDepth}.`, "reward");
     };
 
     // Finish Run
@@ -910,7 +1208,7 @@ export const PlayGamePage: React.FC = () => {
 
     return (
         <div
-            className="min-h-screen bg-[#070c0a] text-white p-3 md:p-5 font-mono flex flex-col justify-between select-none relative"
+            className="min-h-screen md:h-screen md:overflow-hidden bg-[#070c0a] text-white p-2.5 md:p-4 font-mono flex flex-col justify-between select-none relative"
             style={{ fontFamily: `'Courier New', Courier, monospace, 'Press Start 2P'` }}
         >
             {/* Dev Console Component (only mounted/accessible when cheats are enabled) */}
@@ -1009,39 +1307,23 @@ export const PlayGamePage: React.FC = () => {
                     >
                         🃏 DECK ({draftedCards.reduce((sum, c) => sum + c.quantity, 0)})
                     </button>
-                    <button
-                        type="button"
-                        onClick={handleSimulateStageClear}
-                        disabled={!activeRun || isTransitioningWave}
-                        className="px-2.5 py-1 bg-[#14201c] border border-[#293d33] hover:border-[#b9f046] hover:text-[#b9f046] text-[10px] font-bold uppercase disabled:opacity-40"
-                    >
-                        ⚔ CLEAR STAGE
-                    </button>
-                    <button
-                        type="button"
-                        onClick={handleFinishRun}
-                        disabled={!activeRun}
-                        className="px-2.5 py-1 bg-red-950/60 border border-red-800 hover:bg-red-900 text-red-200 text-[10px] font-bold uppercase disabled:opacity-40"
-                    >
-                        🏆 COMPLETE RUN
-                    </button>
                     <span className="text-[#8ca872] text-[10px] pl-1">
                         RUN #{activeRun ? activeRun.id : "OFFLINE"}
                     </span>
                 </div>
             </header>
 
-            {/* Main Combat Content */}
-            <main className="flex-1 flex flex-col items-center max-w-6xl mx-auto w-full gap-3">
-                {feedback && (
-                    <div className="px-4 py-1.5 bg-green-950/90 border border-green-500 text-[#b9f046] text-xs font-bold tracking-wider">
-                        {feedback}
-                    </div>
-                )}
+            {feedback && (
+                <div className="fixed top-14 left-1/2 -translate-x-1/2 z-40 pointer-events-none px-4 py-1.5 bg-green-950/95 border border-green-500 text-[#b9f046] text-xs font-bold tracking-wider shadow-lg">
+                    {feedback}
+                </div>
+            )}
 
-                {/* 16:9 Combat Arena Viewport */}
+            {/* Main Combat Content */}
+            <main className="flex-1 min-h-0 flex flex-col items-center max-w-6xl mx-auto w-full gap-2.5">
+                {/* Combat Arena Viewport */}
                 <section
-                    className="relative w-full aspect-[4/5] sm:aspect-video min-h-[360px] sm:min-h-[380px] max-h-[580px] bg-[#0a1310] border-2 border-[#22352d] shadow-[0_0_30px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col justify-between"
+                    className="relative w-full flex-1 min-h-[280px] md:min-h-0 bg-[#0a1310] border-2 border-[#22352d] shadow-[0_0_30px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col justify-between"
                     style={{
                         backgroundImage:
                             `url('${getLevelBackgroundPath(currentDepth)}')`,
@@ -1167,6 +1449,11 @@ export const PlayGamePage: React.FC = () => {
                                     🛡 +{player.activeShield}
                                 </div>
                             )}
+                            {(player.stunTurns ?? 0) > 0 && (
+                                <div className="mb-1.5 px-2 py-0.5 bg-yellow-950/90 border border-yellow-400 text-yellow-200 text-[10px] font-bold animate-pulse">
+                                    ⚡ STUNNED
+                                </div>
+                            )}
 
                             {/* Player Sprite Facing Right */}
                             <div
@@ -1270,6 +1557,11 @@ export const PlayGamePage: React.FC = () => {
                                                                 ☣ {Math.max(...enemy.lingeringEffects.map((e) => e.remainingTurns))}T
                                                             </span>
                                                         )}
+                                                        {(enemy.stunTurns ?? 0) > 0 && (
+                                                            <span className="text-[8px] text-yellow-300 font-bold">
+                                                                ⚡ STUN
+                                                            </span>
+                                                        )}
                                                     </div>
 
                                                     {/* Shadow Base */}
@@ -1297,7 +1589,7 @@ export const PlayGamePage: React.FC = () => {
                     )}
 
                     {/* Level-Up Stat Allocation Pop-up */}
-                    {pendingStatPoints > 0 && player.currentHp > 0 && (
+                    {pendingStatPoints > 0 && player.currentHp > 0 && !isVictory && (
                         <div className="absolute inset-0 z-40 bg-black/80 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
                             <div className="w-full max-w-md max-h-full overflow-y-auto bg-[#0c1613] border-2 border-[#b9f046] p-3 sm:p-5 shadow-[0_0_30px_rgba(185,240,70,0.35)] text-center">
                                 <div className="text-[10px] text-[#b9f046] font-bold tracking-widest uppercase mb-1">
@@ -1366,6 +1658,34 @@ export const PlayGamePage: React.FC = () => {
                         </div>
                     )}
 
+                    {/* Victory Overlay (Verminking Defeated) */}
+                    {isVictory && (
+                        <div className="absolute inset-0 z-40 bg-black/85 flex flex-col items-center justify-center p-3 sm:p-6 text-center overflow-y-auto">
+                            <div className="text-3xl sm:text-4xl mb-2">👑</div>
+                            <h2 className="text-xl sm:text-2xl font-black text-[#b9f046] uppercase tracking-wider sm:tracking-widest mb-2">
+                                ALL HAIL THE NEW VERMINKING!
+                            </h2>
+                            <p className="text-[11px] sm:text-xs text-[#9cb19e] mb-5 max-w-md leading-relaxed">
+                                {player.title} conquered all {MAX_DEPTH} depths of the sewer and claimed the Crown with{" "}
+                                <span className="text-yellow-300 font-bold">{totalXp} XP</span>!
+                            </p>
+                            <div className="flex flex-col min-[400px]:flex-row gap-3 w-full max-w-md justify-center">
+                                <Link
+                                    to="/leaderboard"
+                                    className="w-full min-[400px]:w-auto px-5 py-3 bg-[#b9f046] hover:bg-[#c8f564] text-black font-bold text-xs uppercase tracking-wider"
+                                >
+                                    VIEW LEADERBOARD
+                                </Link>
+                                <Link
+                                    to="/"
+                                    className="w-full min-[400px]:w-auto px-5 py-3 bg-[#14201c] border border-[#293d33] hover:border-[#b9f046] text-xs font-bold uppercase tracking-wider"
+                                >
+                                    MAIN MENU
+                                </Link>
+                            </div>
+                        </div>
+                    )}
+
                     {/* Player Defeat Overlay */}
                     {player.currentHp <= 0 && (
                         <div className="absolute inset-0 z-40 bg-black/85 flex flex-col items-center justify-center p-3 sm:p-6 text-center overflow-y-auto">
@@ -1397,12 +1717,13 @@ export const PlayGamePage: React.FC = () => {
                 </section>
 
                 {/* Bottom Dock: Combat Action Menu + Scrollable Battle Log */}
-                <section className="w-full grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
-                    <div className="md:col-span-7">
+                <section className="w-full grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch md:h-52 shrink-0">
+                    <div className="md:col-span-7 min-h-0 h-56 md:h-full">
                         <CombatActionMenu
                             isPlayerTurn={
                                 isPlayerTurn &&
                                 !isTransitioningWave &&
+                                !isVictory &&
                                 pendingStatPoints === 0 &&
                                 player.currentHp > 0
                             }
@@ -1415,8 +1736,8 @@ export const PlayGamePage: React.FC = () => {
                     </div>
 
                     {/* Battle Log Panel */}
-                    <div className="md:col-span-5 min-w-0 border-2 border-[#22352d] bg-[#0c1613] p-2.5 sm:p-3 flex flex-col justify-between">
-                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5 pb-2 mb-2 border-b border-[#182620] text-[11px] uppercase tracking-wider">
+                    <div className="md:col-span-5 min-w-0 min-h-0 h-40 md:h-full border-2 border-[#22352d] bg-[#0c1613] p-2.5 sm:p-3 flex flex-col">
+                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5 pb-2 mb-2 border-b border-[#182620] text-[11px] uppercase tracking-wider shrink-0">
                             <span className="font-bold text-[#8ca872]">Battle Log</span>
                             <span className="text-[9px] sm:text-[10px] text-[#556954]">
                                 ATK {player.attack} · DEF {player.defense} · CRIT {player.crit_chance}%
@@ -1424,7 +1745,7 @@ export const PlayGamePage: React.FC = () => {
                         </div>
                         <div
                             ref={battleLogContainerRef}
-                            className="flex-1 min-h-0 max-h-36 sm:max-h-44 overflow-y-auto space-y-1 pr-1 text-[11px] break-words"
+                            className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-1 text-[11px] break-words"
                         >
                             {battleLogs.map((entry) => {
                                 const toneClass =

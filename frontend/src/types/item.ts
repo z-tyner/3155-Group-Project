@@ -7,7 +7,7 @@ export interface Item {
     id: number;
     name: string;
     description: string;
-    effect_type: "heal" | "buff" | "damage" | "shield";
+    effect_type: "heal" | "buff" | "damage" | "shield" | "aoe_damage" | "stun" | "lifesteal";
     value: number;
     rarity: "common" | "uncommon" | "rare" | "legendary";
     icon_url?: string;
@@ -91,6 +91,38 @@ export const ITEM_CATALOG: Item[] = [
         value: 8,
         rarity: "legendary",
     },
+    {
+        id: 110,
+        name: "Plague Flask",
+        description: "Tosses a toxic flask dealing 30 true damage to ALL enemies.",
+        effect_type: "aoe_damage",
+        value: 30,
+        rarity: "uncommon",
+    },
+    {
+        id: 111,
+        name: "Flashbang Spores",
+        description: "Blinds and stuns ALL enemies for 1 turn.",
+        effect_type: "stun",
+        value: 1,
+        rarity: "rare",
+    },
+    {
+        id: 112,
+        name: "Vampire Fang Vial",
+        description: "Deals 45 true damage to the frontline enemy and heals you for the damage dealt.",
+        effect_type: "lifesteal",
+        value: 45,
+        rarity: "rare",
+    },
+    {
+        id: 113,
+        name: "Mutant Adrenaline",
+        description: "Permanently grants +6 ATK, +6 DEF, and +10% CRIT for this run.",
+        effect_type: "buff",
+        value: 6,
+        rarity: "legendary",
+    },
 ];
 
 /**
@@ -130,7 +162,8 @@ export function rollRareEnemyItemDrop(
  */
 export function getPowerfulItemForCard(cardValue: number, rarity?: string): Item {
     if (rarity === "epic" || cardValue >= 14) {
-        return ITEM_CATALOG.find((i) => i.id === 109) ?? ITEM_CATALOG[ITEM_CATALOG.length - 1];
+        const legendaryItems = ITEM_CATALOG.filter((i) => i.rarity === "legendary");
+        return legendaryItems[Math.floor(Math.random() * legendaryItems.length)] ?? ITEM_CATALOG[8];
     }
     if (rarity === "rare" || cardValue >= 10) {
         const rareItems = ITEM_CATALOG.filter((i) => i.rarity === "rare");

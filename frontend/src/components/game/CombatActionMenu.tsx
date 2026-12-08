@@ -61,9 +61,9 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
     };
 
     return (
-        <div className="combat-action-menu min-w-0 border-2 border-[#22352d] bg-[#0c1613] text-[#b6c7b5] p-3 sm:p-4 font-mono">
+        <div className="combat-action-menu min-w-0 h-full flex flex-col border-2 border-[#22352d] bg-[#0c1613] text-[#b6c7b5] p-3 sm:p-4 font-mono">
             {/* Turn Choice: Combat vs. Item */}
-            <div className="flex flex-col gap-2 mb-3 pb-2 border-b border-[#182620] sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2 mb-3 pb-2 border-b border-[#182620] sm:flex-row sm:items-center sm:justify-between shrink-0">
                 <div className="grid grid-cols-2 gap-2 sm:flex">
                     <button
                         type="button"
@@ -111,6 +111,7 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
             </div>
 
             {/* Combat Actions List */}
+            <div className="flex-1 min-h-0 overflow-y-auto pr-1">
             {mode === "combat" && !selectedAction && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
                     {actions.map((act) => (
@@ -219,6 +220,7 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
                     )}
                 </div>
             )}
+            </div>
         </div>
     );
 };

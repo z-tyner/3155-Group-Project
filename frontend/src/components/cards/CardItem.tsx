@@ -6,8 +6,9 @@
 
 import React from "react";
 import { getCardCategory, type Card, type CardCategory, type CardRarity, type EffectType } from "../../types/card.js";
+import { isUniquePassiveCard } from "../../game/systems/DeckSystem.js";
 
-const CATEGORY_STYLES: Record<CardCategory, { label: string; badgeClass: string }> = {
+const CATEGORY_STYLES: Record<CardCategory | "Passive", { label: string; badgeClass: string }> = {
     Stat: {
         label: "STAT",
         badgeClass: "bg-emerald-950/90 text-emerald-300 border-emerald-500/70",
@@ -19,6 +20,10 @@ const CATEGORY_STYLES: Record<CardCategory, { label: string; badgeClass: string 
     Item: {
         label: "ITEM",
         badgeClass: "bg-purple-950/90 text-purple-200 border-purple-400/70",
+    },
+    Passive: {
+        label: "PASSIVE",
+        badgeClass: "bg-cyan-950/90 text-cyan-300 border-cyan-400/70",
     },
 };
 
@@ -89,7 +94,7 @@ export const CardItem: React.FC<CardItemProps> = ({
     disabled = false,
 }) => {
     const effect = EFFECT_STYLES[card.effect_type] ?? EFFECT_STYLES.damage;
-    const category = getCardCategory(card);
+    const category = isUniquePassiveCard(card.title) ? "Passive" : getCardCategory(card);
     const categoryStyle = CATEGORY_STYLES[category];
     const rarity = RARITY_STYLES[card.rarity ?? "common"] ?? RARITY_STYLES.common;
     const interactive = typeof onSelect === "function" && !disabled;

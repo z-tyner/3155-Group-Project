@@ -76,6 +76,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     },
 ];
 
+export const MAX_DEPTH = LEVEL_DEFINITIONS.length;
+
 export interface LevelCompletionResult {
     completedLevel: number;
     unlockedActions: CombatAction[];
@@ -374,6 +376,11 @@ export function isMonsterEnemy(enemy: Pick<EnemyBattleState, "name" | "isBoss">)
     const key = getEnemyKeyFromName(enemy.name);
     const entry = ENEMY_POOL.find((e) => e.key === key);
     return entry?.category === "monster";
+}
+
+export function isApothecaryEnemy(enemy: Pick<EnemyBattleState, "name" | "isBoss">): boolean {
+    if (enemy.isBoss) return false;
+    return getEnemyKeyFromName(enemy.name) === "apothecary";
 }
 
 export function isConventionalEnemy(

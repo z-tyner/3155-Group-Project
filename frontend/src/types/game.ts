@@ -83,6 +83,7 @@ export interface PlayerBattleState {
     speed: boolean; // Determines first turn initiative
     acquiredActions: CombatAction[]; // List of combat actions available to choose from
     activeShield: number; // Flat incoming damage mitigation for the current/next turn
+    stunTurns?: number; // Number of turns the player is stunned and skips acting
 }
 
 export interface LingeringEffect {
@@ -113,13 +114,16 @@ export interface EnemyBattleState {
 export interface CombatTurnResult {
     actorName: string;
     actionName: string;
-    category: "offensive" | "defensive" | "item";
+    category: "offensive" | "defensive" | "item" | "heal";
     targetName?: string;
     hit: boolean;
     crit: boolean;
     damageDealt: number;
     shieldApplied: number;
     targetDefeated: boolean;
+    stunApplied?: boolean;
+    healedTargetId?: string;
+    healedAmount?: number;
     logMessage: string;
 }
 

@@ -270,18 +270,67 @@ export function resolveTurnInitiative(player: PlayerBattleState): "player" | "en
 }
 
 /**
- * Executes an enemy's basic attack against the player, factoring in accuracy,
- * critical hits, armor piercing, defense mitigation, and active shield absorption.
+ * Executes an Apothecary enemy's heal action on the most injured living ally.
+ * Returns null if there are no other living enemies to heal.
+ */
+export function executeEnemyHealAction(
+    healer: EnemyBattleState,
+    allies: EnemyBattleState[]
+): CombatTurnResult | null {
+    const candidates = allies.filter((e) => e.id !== healer.id && e.currentHp > 0);
+    if (candidates.length === 0) {
+        return null;
+    }
+
+    // Prefer the most injured ally (lowest HP ratio, then lowest current HP)
+    const target = [...candidates].sort((a, b) => {
+        const ratioDiff = a.currentHp / a.maxHp - b.currentHp / b.maxHp;
+        if (Math.abs(ratioDiff) > 0.001) return ratioDiff;
+        return a.currentHp - b.currentHp;
+    })[0];
+
+    const healPower = Math.max(10, Math.round(healer.attack * 1.15));
+    const beforeHp = target.currentHp;
+    target.currentHp = Math.min(target.maxHp, target.currentHp + healPower);
+    const actualHeal = target.currentHp - beforeHp;
+
+    return {
+        actorName: healer.name,
+        actionName: "Apothecary Tonic",
+        category: "heal",
+        targetName: target.name,
+        hit: true,
+        crit: false,
+        damageDealt: 0,
+        shieldApplied: 0,
+        targetDefeated: false,
+        healedTargetId: target.id,
+        healedAmount: actualHeal,
+        logMessage:
+            actualHeal > 0
+                ? `${healer.name} brewed a tonic, healing ${target.name} for ${actualHeal} HP!`
+                : `${healer.name} tended to ${target.name} (already at full HP).`,
+    };
+}
+
+/**
+ * Executes an enemy's attack against the player, factoring in accuracy,
+ * critical hits, armor piercing, defense mitigation, active shield absorption,
+ * and optional Monster Slam stun chance.
  */
 export function executeEnemyAction(
     enemy: EnemyBattleState,
-    player: PlayerBattleState
+    player: PlayerBattleState,
+    options?: { isMonster?: boolean; slamChance?: number }
 ): CombatTurnResult {
+    const isSlam = Boolean(options?.isMonster) && Math.random() < (options?.slamChance ?? 0.25);
+    const actionName = isSlam ? "Slam" : "Attack";
+
     const hitRoll = Math.random() * 100;
     if (hitRoll > enemy.accuracy) {
         return {
             actorName: enemy.name,
-            actionName: "Attack",
+            actionName,
             category: "offensive",
             targetName: player.title,
             hit: false,
@@ -289,12 +338,15 @@ export function executeEnemyAction(
             damageDealt: 0,
             shieldApplied: 0,
             targetDefeated: false,
-            logMessage: `${enemy.name}'s attack missed ${player.title}!`
+            logMessage: isSlam
+                ? `${enemy.name}'s Slam missed ${player.title}!`
+                : `${enemy.name}'s attack missed ${player.title}!`
         };
     }
 
     const isCrit = Math.random() * 100 <= enemy.crit_chance;
-    const rawDamage = isCrit ? enemy.attack * 2 : enemy.attack;
+    const baseAttack = isSlam ? enemy.attack * 1.15 : enemy.attack;
+    const rawDamage = isCrit ? baseAttack * 2 : baseAttack;
     const mitigatedDamage = calculateDamage(rawDamage, player.defense, enemy.armor_piercing);
 
     const absorbed = Math.min(player.activeShield, mitigatedDamage);
@@ -304,12 +356,19 @@ export function executeEnemyAction(
     player.currentHp = Math.max(0, player.currentHp - finalDamage);
     const isDefeated = player.currentHp === 0;
 
+    let stunApplied = false;
+    if (isSlam && !isDefeated) {
+        player.stunTurns = Math.max(player.stunTurns ?? 0, 1);
+        stunApplied = true;
+    }
+
     const critText = isCrit ? " Critical hit!" : "";
     const shieldText = absorbed > 0 ? ` (${absorbed} blocked by shield)` : "";
+    const stunText = stunApplied ? " STUNNED for 1 turn!" : "";
 
     return {
         actorName: enemy.name,
-        actionName: "Attack",
+        actionName,
         category: "offensive",
         targetName: player.title,
         hit: true,
@@ -317,6 +376,9 @@ export function executeEnemyAction(
         damageDealt: finalDamage,
         shieldApplied: 0,
         targetDefeated: isDefeated,
-        logMessage: `${enemy.name} attacked ${player.title} for ${finalDamage} damage!${critText}${shieldText}`
+        stunApplied,
+        logMessage: isSlam
+            ? `${enemy.name} slammed ${player.title} for ${finalDamage} damage!${critText}${shieldText}${stunText}`
+            : `${enemy.name} attacked ${player.title} for ${finalDamage} damage!${critText}${shieldText}`
     };
 }
