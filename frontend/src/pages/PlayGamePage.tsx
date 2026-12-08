@@ -40,6 +40,7 @@ import {
     getEnemyAttackSfx,
     getEnemyHurtSfx,
     isMonsterEnemy,
+    isConventionalEnemy,
 } from "../game/systems/StageManager.js";
 import {
     calculateLevelProgress,
@@ -444,8 +445,34 @@ export const PlayGamePage: React.FC = () => {
                 // 2. Surviving enemies attack
                 for (const enemy of survivors) {
                     if (nextPlayer.currentHp <= 0) break;
+
+                    // Skip the enemy's action if it is stunned
+                    if (enemy.stunTurns && enemy.stunTurns > 0) {
+                        enemy.stunTurns--;
+
+                        turnLogs.push({
+                            text: `${enemy.name} is stunned and cannot attack!`,
+                            tone: "enemy"
+                        });
+
+                        continue;
+                    }
+
                     playSfx(getEnemyAttackSfx(enemy));
+
+                    const shieldBefore = nextPlayer.activeShield;
                     const result = executeEnemyAction(enemy, nextPlayer);
+                    const shieldAbsorbed = shieldBefore - nextPlayer.activeShield;
+                    
+                    // Shielding stuns conventional enemies when it absorbs damage
+                    if (
+                        result.hit &&
+                        shieldAbsorbed > 0 &&
+                        isConventionalEnemy(enemy)
+                    ) {
+                        enemy.stunTurns = 1;
+                    }
+
                     turnLogs.push({ text: result.logMessage, tone: "enemy" });
 
                     if (!result.hit) {
