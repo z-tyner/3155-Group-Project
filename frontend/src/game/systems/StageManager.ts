@@ -245,6 +245,27 @@ const ENEMY_POOL: EnemyPoolEntry[] = [
             spriteUrl: "/assets/enemies/idle/vermin_gator.png",
         },
     },
+    {
+        key: "royal_guard",
+        category: "monster",
+        difficulty: "hard",
+        weight: 22,
+        minLevel: 6,
+        template: {
+            name: "Royal Guard",
+            currentHp: 130,
+            maxHp: 130,
+            attack: 22,
+            defense: 16,
+            crit_chance: 15,
+            armor_piercing: true,
+            accuracy: 88,
+            itemDropChance: 50,
+            xpDropAmount: 115,
+            isBoss: false,
+            spriteUrl: "/assets/enemies/idle/royal_guard.png",
+        },
+    },
 ];
 
 const BOSS_TEMPLATES: Record<BossKey, { template: Omit<EnemyBattleState, "id">; musicPath: string }> = {
@@ -369,6 +390,14 @@ export function getEnemyAttackSfx(enemy: Pick<EnemyBattleState, "name">): string
 
 export function getEnemyHurtSfx(enemy: Pick<EnemyBattleState, "name">): string {
     return `/assets/audio/sfx/enemies/${getEnemyKeyFromName(enemy.name)}_hurt.wav`;
+}
+
+export function getEnemyAttackSpriteUrl(enemy: Pick<EnemyBattleState, "name">): string {
+    return `/assets/enemies/attack/${getEnemyKeyFromName(enemy.name)}.png`;
+}
+
+export function getEnemyHurtSpriteUrl(enemy: Pick<EnemyBattleState, "name">): string {
+    return `/assets/enemies/hurt/${getEnemyKeyFromName(enemy.name)}.png`;
 }
 
 export function isMonsterEnemy(enemy: Pick<EnemyBattleState, "name" | "isBoss">): boolean {

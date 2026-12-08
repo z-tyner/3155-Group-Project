@@ -43,6 +43,8 @@ import {
     getBossMusicPath,
     getEnemyAttackSfx,
     getEnemyHurtSfx,
+    getEnemyAttackSpriteUrl,
+    getEnemyHurtSpriteUrl,
     isMonsterEnemy,
     isConventionalEnemy,
     isApothecaryEnemy,
@@ -186,6 +188,8 @@ export const PlayGamePage: React.FC = () => {
     const [isConsoleOpen, setIsConsoleOpen] = useState<boolean>(false);
     const [feedback, setFeedback] = useState<string | null>(null);
     const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
+    const [enemyPoseOverrides, setEnemyPoseOverrides] = useState<Record<string, "attack" | "hurt">>({});
+    const enemyPoseTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
     const [battleLogs, setBattleLogs] = useState<BattleLogEntry[]>([
         {
             id: "init-log",
@@ -300,6 +304,24 @@ export const PlayGamePage: React.FC = () => {
             setTimeout(() => {
                 setFloatingTexts((prev) => prev.filter((ft) => ft.id !== id));
             }, 1450);
+        },
+        []
+    );
+
+    const triggerEnemyPose = useCallback(
+        (enemyId: string, pose: "attack" | "hurt", durationMs: number = 450) => {
+            const existing = enemyPoseTimersRef.current[enemyId];
+            if (existing) clearTimeout(existing);
+
+            setEnemyPoseOverrides((prev) => ({ ...prev, [enemyId]: pose }));
+            enemyPoseTimersRef.current[enemyId] = setTimeout(() => {
+                setEnemyPoseOverrides((prev) => {
+                    const next = { ...prev };
+                    delete next[enemyId];
+                    return next;
+                });
+                delete enemyPoseTimersRef.current[enemyId];
+            }, durationMs);
         },
         []
     );
@@ -541,6 +563,7 @@ export const PlayGamePage: React.FC = () => {
                     if (isApothecaryEnemy(enemy)) {
                         const healResult = executeEnemyHealAction(enemy, survivors);
                         if (healResult) {
+                            triggerEnemyPose(enemy.id, "attack", 450);
                             playSfx("/assets/audio/sfx/combat/item_use.wav");
                             turnLogs.push({ text: healResult.logMessage, tone: "enemy" });
                             if (healResult.healedTargetId && (healResult.healedAmount ?? 0) > 0) {
@@ -554,6 +577,7 @@ export const PlayGamePage: React.FC = () => {
                         }
                     }
 
+                    triggerEnemyPose(enemy.id, "attack", 450);
                     playSfx(getEnemyAttackSfx(enemy));
 
                     const shieldBefore = nextPlayer.activeShield;
@@ -684,7 +708,7 @@ export const PlayGamePage: React.FC = () => {
                 }
             }, 850);
         },
-        [appendLog, appendLogs, currentDepth, draftedCards, playSfx, processEnemyDefeat, spawnFloatingText, totalXp]
+        [appendLog, appendLogs, currentDepth, draftedCards, playSfx, processEnemyDefeat, spawnFloatingText, totalXp, triggerEnemyPose]
     );
 
     runEnemyTurnRef.current = runEnemyTurn;
@@ -972,6 +996,7 @@ export const PlayGamePage: React.FC = () => {
                     playSfx("/assets/audio/sfx/combat/player_attack.wav");
                 }
                 playSfx(getEnemyHurtSfx(targetEnemy));
+                triggerEnemyPose(targetEnemy.id, "hurt", 450);
                 spawnFloatingText(
                     targetEnemy.id,
                     result.crit ? `CRIT! -${result.damageDealt}` : `-${result.damageDealt}`,
@@ -993,6 +1018,7 @@ export const PlayGamePage: React.FC = () => {
                         MAX_ROWS_PER_COLUMN
                     );
                     for (const splash of splashHits) {
+                        triggerEnemyPose(splash.enemyId, "hurt", 450);
                         spawnFloatingText(splash.enemyId, `-${splash.damageDealt} AOE`, "damage");
                         actionLogs.push({
                             text: `↳ Splash hit ${splash.enemyName} for ${splash.damageDealt} damage!`,
@@ -1021,6 +1047,7 @@ export const PlayGamePage: React.FC = () => {
                         const other = enemiesCopy[i];
                         if (other.currentHp <= 0) continue;
                         other.currentHp = Math.max(0, other.currentHp - bileSplash);
+                        triggerEnemyPose(other.id, "hurt", 450);
                         spawnFloatingText(other.id, `-${bileSplash} BILE`, "damage");
                         actionLogs.push({
                             text: `↳ Acidic Bile splashed ${other.name} for ${bileSplash} damage!`,
@@ -1040,6 +1067,7 @@ export const PlayGamePage: React.FC = () => {
             if (livingAfter.length > 0) {
                 const lowest = [...livingAfter].sort((a, b) => a.currentHp - b.currentHp)[0];
                 lowest.currentHp = Math.max(0, lowest.currentHp - 8);
+                triggerEnemyPose(lowest.id, "hurt", 450);
                 spawnFloatingText(lowest.id, "-8 LIMB", "damage");
                 actionLogs.push({
                     text: `Additional Limbs struck ${lowest.name} for 8 damage!`,
@@ -1106,7 +1134,9 @@ export const PlayGamePage: React.FC = () => {
             if (enemiesCopy.length > 0) {
                 const target = enemiesCopy[0];
                 target.currentHp = Math.max(0, target.currentHp - itemEntry.item.value);
+                triggerEnemyPose(target.id, "hurt", 450);
                 spawnFloatingText(target.id, `-${itemEntry.item.value}`, "damage");
+                triggerEnemyPose(target.id, "hurt", 450);
                 const itemLogs: { text: string; tone: BattleLogEntry["tone"] }[] = [
                     {
                         text: `Threw ${itemEntry.item.name} dealing ${itemEntry.item.value} true damage to ${target.name}!`,
@@ -1129,7 +1159,9 @@ export const PlayGamePage: React.FC = () => {
             ];
             for (const target of enemiesCopy) {
                 target.currentHp = Math.max(0, target.currentHp - itemEntry.item.value);
+                triggerEnemyPose(target.id, "hurt", 450);
                 spawnFloatingText(target.id, `-${itemEntry.item.value}`, "damage");
+                triggerEnemyPose(target.id, "hurt", 450);
                 if (target.currentHp === 0) {
                     updatedXp = processEnemyDefeat(target, updatedXp, itemLogs, playerCopy);
                 }
@@ -1154,6 +1186,7 @@ export const PlayGamePage: React.FC = () => {
                 playerCopy.currentHp = Math.min(playerCopy.maxHp, playerCopy.currentHp + dealt);
                 const healed = playerCopy.currentHp - beforeHp;
                 spawnFloatingText(target.id, `-${itemEntry.item.value}`, "damage");
+                triggerEnemyPose(target.id, "hurt", 450);
                 if (healed > 0) {
                     spawnFloatingText("player", `+${healed} HP`, "heal");
                 }
@@ -1578,21 +1611,37 @@ export const PlayGamePage: React.FC = () => {
                                                         </div>
                                                     )}
 
-                                                    {/* Colored Rectangle Placeholder Sprite Facing Left */}
+                                                    {/* Enemy Sprite Facing Left */}
                                                     <div
-                                                        className={`flex flex-col items-center justify-center border-2 transition-all ${
+                                                        className={`flex flex-col items-center justify-center border-2 transition-all overflow-hidden p-1 ${
                                                             enemy.isBoss
-                                                                ? "w-16 h-20 sm:w-20 sm:h-24 md:w-24 md:h-28 bg-[#2b1212] border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.35)]"
-                                                                : "w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-[#1d171c] border-red-800/80 shadow-[0_0_10px_rgba(0,0,0,0.6)]"
+                                                                ? "w-16 h-20 sm:w-20 sm:h-24 md:w-24 md:h-28 bg-[#2b1212]/80 border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.35)]"
+                                                                : "w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-[#1d171c]/80 border-red-800/80 shadow-[0_0_10px_rgba(0,0,0,0.6)]"
                                                         }`}
                                                     >
-                                                        <span
+                                                        <img
+                                                            src={
+                                                                enemyPoseOverrides[enemy.id] === "attack"
+                                                                    ? getEnemyAttackSpriteUrl(enemy)
+                                                                    : enemyPoseOverrides[enemy.id] === "hurt"
+                                                                    ? getEnemyHurtSpriteUrl(enemy)
+                                                                    : enemy.spriteUrl
+                                                            }
+                                                            alt={enemy.name}
                                                             className={`${
-                                                                enemy.isBoss ? "text-3xl md:text-4xl" : "text-xl md:text-2xl"
-                                                            } inline-block -scale-x-100 select-none`}
-                                                        >
-                                                            {enemy.isBoss ? "👑" : "💀"}
-                                                        </span>
+                                                                enemy.isBoss
+                                                                    ? "w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20"
+                                                                    : "w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14"
+                                                            } object-contain pixelated -scale-x-100 select-none`}
+                                                            onError={(e) => {
+                                                                const img = e.currentTarget as HTMLImageElement;
+                                                                if (img.src !== enemy.spriteUrl && !img.src.endsWith(enemy.spriteUrl)) {
+                                                                    img.src = enemy.spriteUrl;
+                                                                } else {
+                                                                    img.style.display = "none";
+                                                                }
+                                                            }}
+                                                        />
                                                         {enemy.isBoss && (
                                                             <span className="text-[8px] text-red-300 font-bold uppercase tracking-wider mt-0.5">
                                                                 BOSS
