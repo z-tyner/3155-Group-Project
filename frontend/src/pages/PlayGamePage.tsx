@@ -40,6 +40,7 @@ import {
     getEnemyAttackSfx,
     getEnemyHurtSfx,
     isMonsterEnemy,
+    isConventionalEnemy,
 } from "../game/systems/StageManager.js";
 import {
     calculateLevelProgress,
@@ -197,11 +198,18 @@ export const PlayGamePage: React.FC = () => {
         [journeyConfig.includedCustomCardIds]
     );
 
-    const logEndRef = useRef<HTMLDivElement>(null);
+    const battleLogContainerRef = useRef<HTMLDivElement>(null);
 
-    // Auto-scroll battle log
+    // Auto-scroll only the battle log container
     useEffect(() => {
-        logEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        const container = battleLogContainerRef.current;
+
+        if (container) {
+            container.scrollTo({
+                top: container.scrollHeight,
+                behavior: "smooth",
+            });
+        }
     }, [battleLogs]);
 
     // Play level or boss background music for the active encounter
@@ -437,8 +445,34 @@ export const PlayGamePage: React.FC = () => {
                 // 2. Surviving enemies attack
                 for (const enemy of survivors) {
                     if (nextPlayer.currentHp <= 0) break;
+
+                    // Skip the enemy's action if it is stunned
+                    if (enemy.stunTurns && enemy.stunTurns > 0) {
+                        enemy.stunTurns--;
+
+                        turnLogs.push({
+                            text: `${enemy.name} is stunned and cannot attack!`,
+                            tone: "enemy"
+                        });
+
+                        continue;
+                    }
+
                     playSfx(getEnemyAttackSfx(enemy));
+
+                    const shieldBefore = nextPlayer.activeShield;
                     const result = executeEnemyAction(enemy, nextPlayer);
+                    const shieldAbsorbed = shieldBefore - nextPlayer.activeShield;
+                    
+                    // Shielding stuns conventional enemies when it absorbs damage
+                    if (
+                        result.hit &&
+                        shieldAbsorbed > 0 &&
+                        isConventionalEnemy(enemy)
+                    ) {
+                        enemy.stunTurns = 1;
+                    }
+
                     turnLogs.push({ text: result.logMessage, tone: "enemy" });
 
                     if (!result.hit) {
@@ -1388,7 +1422,10 @@ export const PlayGamePage: React.FC = () => {
                                 ATK {player.attack} · DEF {player.defense} · CRIT {player.crit_chance}%
                             </span>
                         </div>
-                        <div className="flex-1 min-h-0 max-h-36 sm:max-h-44 overflow-y-auto space-y-1 pr-1 text-[11px] break-words">
+                        <div
+                            ref={battleLogContainerRef}
+                            className="flex-1 min-h-0 max-h-36 sm:max-h-44 overflow-y-auto space-y-1 pr-1 text-[11px] break-words"
+                        >
                             {battleLogs.map((entry) => {
                                 const toneClass =
                                     entry.tone === "player"
@@ -1405,7 +1442,6 @@ export const PlayGamePage: React.FC = () => {
                                     </div>
                                 );
                             })}
-                            <div ref={logEndRef} />
                         </div>
                     </div>
                 </section>

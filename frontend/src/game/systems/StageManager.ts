@@ -376,6 +376,17 @@ export function isMonsterEnemy(enemy: Pick<EnemyBattleState, "name" | "isBoss">)
     return entry?.category === "monster";
 }
 
+export function isConventionalEnemy(
+    enemy: Pick<EnemyBattleState, "name" | "isBoss">
+): boolean {
+    if (enemy.isBoss) return false;
+
+    const key = getEnemyKeyFromName(enemy.name);
+    const entry = ENEMY_POOL.find((e) => e.key === key);
+
+    return entry?.category === "conventional";
+}
+
 function getWaveEnemyCount(level: number, spawnRate: EnemySpawnRate): number {
     const safeLevel = Math.max(1, level);
     const formulaCount = safeLevel + Math.floor(Math.pow(safeLevel - 1, 2) / 6);
