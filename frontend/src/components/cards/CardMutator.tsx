@@ -117,7 +117,11 @@ export const CardMutator: React.FC = () => {
                     setCustomCards(cards);
                 }
             })
-            .catch(() => {})
+            .catch((err: Error) => {
+                if (mounted) {
+                    setErrorMessage(err.message || "Failed to load your custom cards.");
+                }
+            })
             .finally(() => {
                 if (mounted) setLoadingList(false);
             });
@@ -497,9 +501,7 @@ export const CardMutator: React.FC = () => {
                                         src={imageUrl}
                                         alt={title || "Card Art"}
                                         className="w-full h-full object-cover pixelated"
-                                        onError={(e) => {
-                                            (e.target as HTMLElement).style.display = "none";
-                                        }}
+                                        onError={() => setImageUrl("")}
                                     />
                                 ) : (
                                     <span className="select-none text-[#43574c]">{effectMeta.icon}</span>
@@ -572,9 +574,7 @@ export const CardMutator: React.FC = () => {
                                                             src={card.image_url}
                                                             alt={card.title}
                                                             className="w-full h-full object-cover pixelated"
-                                                            onError={(e) => {
-                                                                (e.target as HTMLElement).style.display = "none";
-                                                            }}
+                                                            onError={() => setImageUrl("")}
                                                         />
                                                     ) : (
                                                         <span>{meta.icon}</span>
