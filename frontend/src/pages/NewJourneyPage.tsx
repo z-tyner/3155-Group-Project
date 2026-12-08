@@ -36,7 +36,7 @@ const FALLBACK_PRESETS: Character[] = [
     {
         id: 1,
         user_id: null,
-        title: "Iron Knight",
+        title: "Traitorous Guard",
         hp: 150,
         attack: 14,
         defense: 18,
@@ -44,12 +44,13 @@ const FALLBACK_PRESETS: Character[] = [
         armor_piercing: false,
         is_preset: true,
         sprite_url: "/assets/characters/idle/knight.png",
+        description: "Once loyal to the Vermin King, this rat seeks his former master's throne",
         created_at: new Date().toISOString(),
     },
     {
         id: 2,
         user_id: null,
-        title: "Shadow Rogue",
+        title: "Assassin",
         hp: 85,
         attack: 18,
         defense: 4,
@@ -57,12 +58,13 @@ const FALLBACK_PRESETS: Character[] = [
         armor_piercing: true,
         is_preset: true,
         sprite_url: "/assets/characters/idle/rogue.png",
+        description: "Hired by a rival sewer to kill the Vermin King, this rat has no plans to return the crown to his employers",
         created_at: new Date().toISOString(),
     },
     {
         id: 3,
         user_id: null,
-        title: "Battle Mage",
+        title: "Plague Caster",
         hp: 95,
         attack: 22,
         defense: 6,
@@ -70,6 +72,7 @@ const FALLBACK_PRESETS: Character[] = [
         armor_piercing: true,
         is_preset: true,
         sprite_url: "/assets/characters/idle/mage.png",
+        description: "Master of the arcane arts, this rat can spells using the power of the sewer",
         created_at: new Date().toISOString(),
     },
     {
@@ -83,37 +86,41 @@ const FALLBACK_PRESETS: Character[] = [
         armor_piercing: false,
         is_preset: true,
         sprite_url: "/assets/characters/idle/warrior.png",
+        description: "Driven mad by constant consumption of toxic waste, this rat has an unnatural strength and ferosity",
         created_at: new Date().toISOString(),
     },
 ];
 
 const ALLOWED_PRESET_TITLES = new Set([
+    "traitorous guard",
+    "assassin",
+    "plague caster",
+    "berserker",
     "iron knight",
     "shadow rogue",
     "battle mage",
-    "berserker",
 ]);
 
 // Rat archetype lore & descriptions
 const RAT_LORE: Record<string, { tagline: string; description: string; icon: string }> = {
-    "Iron Knight": {
-        tagline: "TOUGH AS OLD IRON",
-        description: "Stand your ground. Hit back harder. Unshakable frontline fortitude.",
+    "Traitorous Guard": {
+        tagline: "FORSWORN ROYALTY",
+        description: "Once loyal to the Vermin King, this rat seeks his former master's throne",
         icon: "⚔️",
     },
-    "Shadow Rogue": {
-        tagline: "LIGHT ON YOUR PAWS",
-        description: "Strikes with deadly precision. Ignores enemy armor mitigation.",
+    Assassin: {
+        tagline: "SILENT BLADE",
+        description: "Hired by a rival sewer to kill the Vermin King, this rat has no plans to return the crown to his employers",
         icon: "🥷",
     },
-    "Battle Mage": {
+    "Plague Caster": {
         tagline: "ARCANE SEWER CASTER",
-        description: "Channels volatile sewer magic to pierce enemy defenses.",
+        description: "Master of the arcane arts, this rat can spells using the power of the sewer",
         icon: "🔮",
     },
     Berserker: {
-        tagline: "RELENTLESS FURY",
-        description: "A ferocious frontline brawler balancing high attack and sturdy grit.",
+        tagline: "TOXIC FURY",
+        description: "Driven mad by constant consumption of toxic waste, this rat has an unnatural strength and ferosity",
         icon: "🪓",
     },
 };

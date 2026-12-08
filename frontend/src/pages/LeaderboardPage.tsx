@@ -78,7 +78,7 @@ export const LeaderboardPage: React.FC = () => {
                         <div className="text-xs text-red-400 py-6 text-center">{error}</div>
                     ) : runs.length === 0 ? (
                         <div className="text-sm text-[#789077] py-6 text-center">
-                            No eligible runs recorded yet. Start a journey to claim your spot!
+                            No runs to show.
                         </div>
                     ) : (
                         <div className="divide-y divide-[#182620]">

@@ -16,5 +16,5 @@ export interface LeaderboardRunEntry {
 }
 
 export async function getTopScores(limit: number = 5): Promise<LeaderboardRunEntry[]> {
-    return await apiRequest<LeaderboardRunEntry[]>(`/leaderboard/top-scores?limit=${limit}`);
+    return await apiRequest<LeaderboardRunEntry[]>(`/leaderboard?limit=${limit}`);
 }

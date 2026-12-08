@@ -78,7 +78,7 @@ interface BattleLogEntry {
     tone: "player" | "enemy" | "system" | "reward";
 }
 
-const MAX_ROWS_PER_COLUMN = 4;
+const MAX_ROWS_PER_COLUMN = 2;
 
 export const PlayGamePage: React.FC = () => {
     const navigate = useNavigate();
@@ -127,7 +127,7 @@ export const PlayGamePage: React.FC = () => {
 
         const basePlayer: PlayerBattleState = {
             characterId: selectedCharacter?.id ?? 1,
-            title: selectedCharacter?.title ?? "Iron Knight",
+            title: selectedCharacter?.title ?? "Traitorous Guard",
             currentHp: totalHp,
             maxHp: totalHp,
             attack: totalAtk,
@@ -190,6 +190,8 @@ export const PlayGamePage: React.FC = () => {
     const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
     const [enemyPoseOverrides, setEnemyPoseOverrides] = useState<Record<string, "attack" | "hurt">>({});
     const enemyPoseTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+    const [playerPose, setPlayerPose] = useState<"idle" | "attack" | "hurt">("idle");
+    const playerPoseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [battleLogs, setBattleLogs] = useState<BattleLogEntry[]>([
         {
             id: "init-log",
@@ -321,6 +323,18 @@ export const PlayGamePage: React.FC = () => {
                     return next;
                 });
                 delete enemyPoseTimersRef.current[enemyId];
+            }, durationMs);
+        },
+        []
+    );
+
+    const triggerPlayerPose = useCallback(
+        (pose: "attack" | "hurt", durationMs: number = 450) => {
+            if (playerPoseTimerRef.current) clearTimeout(playerPoseTimerRef.current);
+            setPlayerPose(pose);
+            playerPoseTimerRef.current = setTimeout(() => {
+                setPlayerPose("idle");
+                playerPoseTimerRef.current = null;
             }, durationMs);
         },
         []
@@ -606,6 +620,7 @@ export const PlayGamePage: React.FC = () => {
                         }
                         if (result.damageDealt > 0) {
                             playSfx("/assets/audio/sfx/combat/player_hurt.wav");
+                            triggerPlayerPose("hurt", 450);
                         }
                         spawnFloatingText(
                             "player",
@@ -708,7 +723,7 @@ export const PlayGamePage: React.FC = () => {
                 }
             }, 850);
         },
-        [appendLog, appendLogs, currentDepth, draftedCards, playSfx, processEnemyDefeat, spawnFloatingText, totalXp, triggerEnemyPose]
+        [appendLog, appendLogs, currentDepth, draftedCards, playSfx, processEnemyDefeat, spawnFloatingText, totalXp, triggerEnemyPose, triggerPlayerPose]
     );
 
     runEnemyTurnRef.current = runEnemyTurn;
@@ -973,6 +988,7 @@ export const PlayGamePage: React.FC = () => {
             }
 
             const targetEnemy = enemiesCopy[strikeIdx];
+            triggerPlayerPose("attack", 450);
             const effectivePlayer = rabbitCritActive
                 ? { ...playerCopy, crit_chance: 100 }
                 : playerCopy;
@@ -1518,7 +1534,7 @@ export const PlayGamePage: React.FC = () => {
                     </div>
 
                     {/* COMBAT STAGE: Left Player / Right Enemies */}
-                    <div className="relative z-10 flex-1 min-h-0 flex items-end justify-between gap-2 pt-2 pb-3 sm:pb-4 px-2 sm:px-6 md:px-14 pr-2 sm:pr-8 md:pr-20">
+                    <div className="relative z-10 flex-1 min-h-0 flex items-end justify-between gap-2 pt-8 pb-3 sm:pb-4 px-2 sm:px-6 md:px-14 pr-2 sm:pr-8 md:pr-16">
                         {/* LEFT SIDE: Player Placeholder Sprite Facing Right */}
                         <div className="relative flex flex-col items-center self-end mb-3 sm:mb-6 shrink-0">
                             {renderFloatingTexts("player")}
@@ -1542,10 +1558,23 @@ export const PlayGamePage: React.FC = () => {
                             >
                                 {playerSpriteUrl && !playerSpriteError ? (
                                     <img
-                                        src={playerSpriteUrl}
+                                        src={
+                                            playerPose === "attack"
+                                                ? playerSpriteUrl.replace("/idle/", "/attack/")
+                                                : playerPose === "hurt"
+                                                ? playerSpriteUrl.replace("/idle/", "/hurt/")
+                                                : playerSpriteUrl
+                                        }
                                         alt={player.title}
                                         className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 object-contain pixelated select-none"
-                                        onError={() => setPlayerSpriteError(true)}
+                                        onError={(e) => {
+                                            const img = e.currentTarget as HTMLImageElement;
+                                            if (img.src !== playerSpriteUrl && !img.src.endsWith(playerSpriteUrl)) {
+                                                img.src = playerSpriteUrl;
+                                            } else {
+                                                setPlayerSpriteError(true);
+                                            }
+                                        }}
                                     />
                                 ) : (
                                     <span className="text-4xl md:text-5xl inline-block scale-x-100 select-none">
@@ -1561,15 +1590,16 @@ export const PlayGamePage: React.FC = () => {
                             <div className="w-20 sm:w-24 h-2.5 bg-black/60 rounded-full mt-1.5 blur-[1px]" />
                         </div>
 
-                        {/* RIGHT SIDE: Enemies in Zig-Zag Checkerboard Pattern (max 4 rows per column) */}
-                        <div className="flex min-w-0 flex-1 h-full items-end justify-end gap-2 sm:gap-4 md:gap-8 overflow-y-auto pt-4">
+                        {/* RIGHT SIDE: Enemies in Zig-Zag Checkerboard Pattern */}
+                        <div className="flex min-w-0 flex-1 h-full justify-end overflow-x-auto overflow-y-auto pt-6">
                             {enemies.length === 0 ? (
-                                <div className="text-xs text-[#789077] uppercase tracking-widest italic pr-8">
+                                <div className="mt-auto text-xs text-[#789077] uppercase tracking-widest italic pr-8">
                                     {waveBanner ? "" : "No enemies in sight..."}
                                 </div>
                             ) : (
-                                enemyColumns.map((colEnemies, colIdx) => (
-                                    <div key={`col-${colIdx}`} className="flex flex-col gap-1.5 sm:gap-2 md:gap-2.5 shrink-0">
+                                <div className="mt-auto flex items-end justify-end gap-2 sm:gap-4 md:gap-6 pr-2">
+                                {enemyColumns.map((colEnemies, colIdx) => (
+                                    <div key={`col-${colIdx}`} className="flex flex-col gap-2 sm:gap-2.5 shrink-0">
                                         {colEnemies.map((enemy, rowIdx) => {
                                             // Checkerboard zig-zag offset on odd rows
                                             const zigzagOffset =
@@ -1682,7 +1712,8 @@ export const PlayGamePage: React.FC = () => {
                                             );
                                         })}
                                     </div>
-                                ))
+                                ))}
+                                </div>
                             )}
                         </div>
                     </div>
@@ -1829,7 +1860,7 @@ export const PlayGamePage: React.FC = () => {
                 </section>
 
                 {/* Bottom Dock: Combat Action Menu + Scrollable Battle Log */}
-                <section className="w-full grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch md:h-52 shrink-0">
+                <section className="w-full grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch md:h-48 shrink-0">
                     <div className="md:col-span-7 min-h-0 h-56 md:h-full">
                         <CombatActionMenu
                             isPlayerTurn={

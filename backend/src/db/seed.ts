@@ -9,7 +9,8 @@ export async function seedPresets(): Promise<void> {
     const presets = [
         {
             user_id: null,
-            title: "Iron Knight",
+            title: "Traitorous Guard",
+            description: "Once loyal to the Vermin King, this rat seeks his former master's throne",
             hp: 150,
             attack: 14,
             defense: 18,
@@ -20,7 +21,8 @@ export async function seedPresets(): Promise<void> {
         },
         {
             user_id: null,
-            title: "Shadow Rogue",
+            title: "Assassin",
+            description: "Hired by a rival sewer to kill the Vermin King, this rat has no plans to return the crown to his employers",
             hp: 85,
             attack: 18,
             defense: 4,
@@ -31,7 +33,8 @@ export async function seedPresets(): Promise<void> {
         },
         {
             user_id: null,
-            title: "Battle Mage",
+            title: "Plague Caster",
+            description: "Master of the arcane arts, this rat can spells using the power of the sewer",
             hp: 95,
             attack: 22,
             defense: 6,
@@ -43,6 +46,7 @@ export async function seedPresets(): Promise<void> {
         {
             user_id: null,
             title: "Berserker",
+            description: "Driven mad by constant consumption of toxic waste, this rat has an unnatural strength and ferosity",
             hp: 120,
             attack: 20,
             defense: 10,
@@ -52,6 +56,34 @@ export async function seedPresets(): Promise<void> {
             sprite_url: "/assets/characters/idle/warrior.png",
         },
     ];
+
+    // Rename legacy preset character titles if they already exist in DB
+    const legacyRenames: Record<string, { title: string; description: string }> = {
+        "Iron Knight": {
+            title: "Traitorous Guard",
+            description: "Once loyal to the Vermin King, this rat seeks his former master's throne",
+        },
+        "Shadow Rogue": {
+            title: "Assassin",
+            description: "Hired by a rival sewer to kill the Vermin King, this rat has no plans to return the crown to his employers",
+        },
+        "Battle Mage": {
+            title: "Plague Caster",
+            description: "Master of the arcane arts, this rat can spells using the power of the sewer",
+        },
+        Berserker: {
+            title: "Berserker",
+            description: "Driven mad by constant consumption of toxic waste, this rat has an unnatural strength and ferosity",
+        },
+    };
+    for (const [oldTitle, next] of Object.entries(legacyRenames)) {
+        await db
+            .updateTable("characters")
+            .set({ title: next.title, description: next.description })
+            .where("title", "=", oldTitle)
+            .where("is_preset", "=", true)
+            .execute();
+    }
 
     // Remove retired preset characters if they have no associated runs
     for (const retiredTitle of ["Skreech", "Pipsqueak", "Bandicoot"]) {
