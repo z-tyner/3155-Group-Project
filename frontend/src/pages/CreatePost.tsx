@@ -7,10 +7,12 @@
 import React, { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.js";
+import { useAudio } from "../context/AudioContext.js";
 import * as postApi from "../services/postApi.js";
 
 const CreatePost: React.FC = () => {
     const { isAuthenticated, loading: authLoading } = useAuth();
+    const { playSfx } = useAudio();
     const navigate = useNavigate();
 
     const [title, setTitle] = useState<string>("");
@@ -35,6 +37,8 @@ const CreatePost: React.FC = () => {
                 title: title.trim(),
                 content: content.trim()
             });
+
+            playSfx("/assets/audio/sfx/ForumsPost.wav");
 
             // Navigate to the newly created post.
             navigate(`/forum/${newPost.id}`);
@@ -127,6 +131,7 @@ const CreatePost: React.FC = () => {
                 <div className="flex gap-4">
                     <button
                         type="submit"
+                        data-sfx="custom"
                         disabled={isSubmitting}
                         className="bg-ratGreen text-black px-6 py-3 font-bold hover:bg-green-400 disabled:opacity-50"
                     >

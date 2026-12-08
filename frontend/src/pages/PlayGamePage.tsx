@@ -350,6 +350,7 @@ export const PlayGamePage: React.FC = () => {
         if (stat === "crit_chance" && player.crit_chance >= 100) return;
         setPlayer((prev) => applyStatAllocation(prev, stat, 1));
         setPendingStatPoints((prev) => Math.max(0, prev - 1));
+        playSfx("/assets/audio/sfx/talent_point.wav");
         const label =
             stat === "hp"
                 ? "+10 Max HP"
@@ -380,6 +381,7 @@ export const PlayGamePage: React.FC = () => {
                 journeyConfig.multipliers?.xpMultiplier ?? 1.0
             );
             awardXp(xpGain);
+            playSfx("/assets/audio/sfx/enemies/enemy_death.wav");
             logsBatch.push({
                 text: `${defeatedEnemy.name} defeated! +${xpGain} XP`,
                 tone: "reward",
@@ -462,8 +464,10 @@ export const PlayGamePage: React.FC = () => {
 
                 // Passive: Radioactive Aura (5% current HP damage to all enemies at start of their turn)
                 if (hasDeckCard(draftedCards, "Radioactive Aura")) {
+                    let auraTriggered = false;
                     for (const enemy of enemiesCopy) {
                         if (enemy.currentHp <= 0) continue;
+                        auraTriggered = true;
                         const auraDmg = Math.max(1, Math.round(enemy.currentHp * 0.05));
                         enemy.currentHp = Math.max(0, enemy.currentHp - auraDmg);
                         spawnFloatingText(enemy.id, `☢ -${auraDmg}`, "damage");
@@ -475,13 +479,18 @@ export const PlayGamePage: React.FC = () => {
                             runningXp = processEnemyDefeat(enemy, runningXp, turnLogs, nextPlayer);
                         }
                     }
+                    if (auraTriggered) {
+                        playSfx("/assets/audio/sfx/combat/player_poison.wav");
+                    }
                 }
 
                 // 1. Tick lingering damage-over-time effects
+                let dotTicked = false;
                 for (const enemy of enemiesCopy) {
                     if (enemy.currentHp <= 0) continue;
                     const tick = tickEnemyLingeringEffects(enemy);
                     if (tick.totalDamage > 0) {
+                        dotTicked = true;
                         spawnFloatingText(enemy.id, `☣ -${tick.totalDamage}`, "damage");
                         turnLogs.push({
                             text: `${enemy.name} took ${tick.totalDamage} lingering damage (${tick.effectNames.join(", ")}).`,
@@ -491,6 +500,9 @@ export const PlayGamePage: React.FC = () => {
                             runningXp = processEnemyDefeat(enemy, runningXp, turnLogs, nextPlayer);
                         }
                     }
+                }
+                if (dotTicked) {
+                    playSfx("/assets/audio/sfx/combat/player_poison.wav");
                 }
 
                 const survivors = enemiesCopy.filter((e) => e.currentHp > 0);
@@ -561,7 +573,12 @@ export const PlayGamePage: React.FC = () => {
                         playSfx("/assets/audio/sfx/combat/miss.wav");
                         spawnFloatingText("player", "MISS!", "miss");
                     } else {
-                        playSfx("/assets/audio/sfx/combat/player_hurt.wav");
+                        if (shieldAbsorbed > 0) {
+                            playSfx("/assets/audio/sfx/combat/attack_blocked.wav");
+                        }
+                        if (result.damageDealt > 0) {
+                            playSfx("/assets/audio/sfx/combat/player_hurt.wav");
+                        }
                         spawnFloatingText(
                             "player",
                             result.crit ? `CRIT! -${result.damageDealt}` : `-${result.damageDealt}`,
@@ -643,6 +660,7 @@ export const PlayGamePage: React.FC = () => {
                 setPlayer(nextPlayer);
 
                 if (nextPlayer.currentHp <= 0) {
+                    playSfx("/assets/audio/sfx/GameOver.wav");
                     appendLog(`${nextPlayer.title} was defeated in the sewer!`, "system");
                 } else if (nextPlayer.stunTurns && nextPlayer.stunTurns > 0) {
                     const unstunnedPlayer: PlayerBattleState = {
@@ -708,7 +726,7 @@ export const PlayGamePage: React.FC = () => {
     const handlePickDraftCard = useCallback(
         async (card: Card) => {
             if (!pendingDraft) return;
-            playSfx("/assets/audio/sfx/menu_confirm.wav");
+            playSfx("/assets/audio/sfx/menu_select.wav");
 
             const nextDeck = addCardToDeck(draftedCards, card);
             setDraftedCards(nextDeck);
@@ -809,10 +827,10 @@ export const PlayGamePage: React.FC = () => {
             }
 
             // Final wave of the level cleared -> check for final boss victory or level completion
-            playSfx("/assets/audio/sfx/stage_clear.wav");
             const wasBoss = isBossEncounter(currentDepth, currentWave);
 
             if (currentDepth >= MAX_DEPTH) {
+                playSfx("/assets/audio/sfx/run_victory.wav");
                 setIsVictory(true);
                 setIsPlayerTurn(false);
                 setIsTransitioningWave(false);
@@ -829,6 +847,7 @@ export const PlayGamePage: React.FC = () => {
                 return;
             }
 
+            playSfx("/assets/audio/sfx/stage_clear.wav");
             const playerCopy: PlayerBattleState = {
                 ...currentPlayerState,
                 acquiredActions: [...currentPlayerState.acquiredActions],
@@ -936,11 +955,18 @@ export const PlayGamePage: React.FC = () => {
                 playSfx("/assets/audio/sfx/combat/miss.wav");
                 spawnFloatingText(targetEnemy.id, "MISS!", "miss");
             } else {
-                playSfx(
-                    result.crit
-                        ? "/assets/audio/sfx/combat/player_crit.wav"
-                        : "/assets/audio/sfx/combat/player_attack.wav"
-                );
+                const isAoeAction =
+                    action.targetType === "adjacent_aoe" || action.targetType === "all_enemies";
+                const isDotAction = Boolean(action.lingeringTurns && action.lingeringTurns > 0);
+                if (isAoeAction) {
+                    playSfx("/assets/audio/sfx/combat/player_aoe.wav");
+                }
+                if (isDotAction) {
+                    playSfx("/assets/audio/sfx/combat/player_poison.wav");
+                }
+                if (!isAoeAction && !isDotAction) {
+                    playSfx("/assets/audio/sfx/combat/player_attack.wav");
+                }
                 playSfx(getEnemyHurtSfx(targetEnemy));
                 spawnFloatingText(
                     targetEnemy.id,
@@ -1090,6 +1116,7 @@ export const PlayGamePage: React.FC = () => {
                 enemiesCopy = enemiesCopy.filter((e) => e.currentHp > 0);
             }
         } else if (itemEntry.item.effect_type === "aoe_damage") {
+            playSfx("/assets/audio/sfx/combat/player_aoe.wav");
             const itemLogs: { text: string; tone: BattleLogEntry["tone"] }[] = [
                 {
                     text: `Threw ${itemEntry.item.name} dealing ${itemEntry.item.value} true damage to ALL enemies!`,
@@ -1223,6 +1250,21 @@ export const PlayGamePage: React.FC = () => {
                     inventory={inventory}
                     setInventory={setInventory}
                     onAddLog={(log) => appendLog(`[DEV] ${log}`, "system")}
+                    onKillEnemies={() => {
+                        if (isTransitioningWave || isVictory || enemies.length === 0) return;
+                        const playerCopy: PlayerBattleState = { ...player };
+                        const killLogs: { text: string; tone: BattleLogEntry["tone"] }[] = [];
+                        let updatedXp = totalXp;
+                        for (const enemy of enemies) {
+                            if (enemy.currentHp > 0) {
+                                updatedXp = processEnemyDefeat(enemy, updatedXp, killLogs, playerCopy);
+                            }
+                        }
+                        appendLogs(killLogs);
+                        setEnemies([]);
+                        setPlayer(playerCopy);
+                        handleWaveCleared(updatedXp, playerCopy);
+                    }}
                 />
             )}
 

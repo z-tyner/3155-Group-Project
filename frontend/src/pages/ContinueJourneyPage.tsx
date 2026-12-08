@@ -16,7 +16,8 @@ import type { Run } from "../types/game.js";
 // Sound effects matching Main Menu
 const SFX = {
     select: "/assets/audio/sfx/menu_select.wav",
-    confirm: "/assets/audio/sfx/menu_confirm.wav",
+    confirm: "/assets/audio/sfx/menu_select.wav",
+    carousel: "/assets/audio/sfx/CarouselTurn.wav",
 };
 
 const playSound = (src: string) => {
@@ -85,14 +86,14 @@ export const ContinueJourneyPage: React.FC = () => {
     // Navigation cycle helpers
     const handlePrev = useCallback(() => {
         if (activeSaves.length <= 1) return;
-        playSound(SFX.select);
+        playSound(SFX.carousel);
         setSelectedIndex((prev) => (prev > 0 ? prev - 1 : activeSaves.length - 1));
         setAbandonConfirmId(null);
     }, [activeSaves.length]);
 
     const handleNext = useCallback(() => {
         if (activeSaves.length <= 1) return;
-        playSound(SFX.select);
+        playSound(SFX.carousel);
         setSelectedIndex((prev) => (prev < activeSaves.length - 1 ? prev + 1 : 0));
         setAbandonConfirmId(null);
     }, [activeSaves.length]);
@@ -283,6 +284,7 @@ export const ContinueJourneyPage: React.FC = () => {
                             {/* Left Carousel Arrow */}
                             <button
                                 type="button"
+                                data-sfx="custom"
                                 onClick={handlePrev}
                                 disabled={activeSaves.length <= 1}
                                 className="z-20 p-3 md:p-4 bg-[#111917]/90 border border-[#2e4238] text-[#9cb19e] hover:bg-[#b9f046] hover:text-black hover:border-[#b9f046] disabled:opacity-30 disabled:cursor-not-allowed transition-all"
@@ -428,6 +430,7 @@ export const ContinueJourneyPage: React.FC = () => {
                             {/* Right Carousel Arrow */}
                             <button
                                 type="button"
+                                data-sfx="custom"
                                 onClick={handleNext}
                                 disabled={activeSaves.length <= 1}
                                 className="z-20 p-3 md:p-4 bg-[#111917]/90 border border-[#2e4238] text-[#9cb19e] hover:bg-[#b9f046] hover:text-black hover:border-[#b9f046] disabled:opacity-30 disabled:cursor-not-allowed transition-all"

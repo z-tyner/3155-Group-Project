@@ -56,7 +56,7 @@ export const OptionsPage: React.FC = () => {
   };
 
   const handleBack = useCallback(() => {
-    playSfx("/assets/audio/sfx/ui_back.wav");
+    playSfx("/assets/audio/sfx/menu_select.wav");
     navigate("/");
   }, [navigate, playSfx]);
 
@@ -230,7 +230,7 @@ export const OptionsPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => playSfx("/assets/audio/sfx/menu_confirm.wav")}
+                onClick={() => playSfx("/assets/audio/sfx/menu_select.wav")}
                 className="px-5 py-2.5 bg-[#b9f046] text-black text-xs font-bold uppercase tracking-wider hover:bg-[#d2ff6b] shadow-[0_0_15px_rgba(185,240,70,0.25)] transition-colors"
               >
                 TEST SFX ▶

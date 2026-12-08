@@ -24,6 +24,7 @@ export interface DevConsoleProps {
     inventory: InventoryItem[];
     setInventory: React.Dispatch<React.SetStateAction<InventoryItem[]>>;
     onAddLog?: (message: string) => void;
+    onKillEnemies?: () => void;
 }
 
 // Preset enemy & boss templates matching context.txt
@@ -260,6 +261,7 @@ export const DevConsole: React.FC<DevConsoleProps> = ({
     inventory,
     setInventory,
     onAddLog,
+    onKillEnemies,
 }) => {
     const [input, setInput] = useState<string>("");
     const [history, setHistory] = useState<string[]>([]);
@@ -335,7 +337,11 @@ export const DevConsole: React.FC<DevConsoleProps> = ({
         // 3. KILL ENEMIES / KILL ALL
         if (lower === "kill enemies" || lower === "kill all") {
             const count = enemies.length;
-            setEnemies([]);
+            if (onKillEnemies) {
+                onKillEnemies();
+            } else {
+                setEnemies([]);
+            }
             addLog("success", `Killed ${count} enemies.`);
             return;
         }

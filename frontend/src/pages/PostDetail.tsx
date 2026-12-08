@@ -43,7 +43,7 @@ const PostDetail: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
 
     const handleBack = useCallback(() => {
-        playSfx("/assets/audio/sfx/ui_back.wav");
+        playSfx("/assets/audio/sfx/menu_select.wav");
         navigate("/forum");
     }, [navigate, playSfx]);
 

@@ -55,6 +55,26 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         } catch {}
     }, [settings]);
 
+    // Global UI click sound: all standard UI buttons/links share menu_select.wav
+    useEffect(() => {
+        const handleGlobalUiClick = (e: MouseEvent) => {
+            const target = e.target as HTMLElement | null;
+            if (!target) return;
+            const interactive = target.closest("button, a[href], [role='button']") as HTMLElement | null;
+            if (!interactive) return;
+            if (interactive.hasAttribute("disabled") || interactive.getAttribute("aria-disabled") === "true") {
+                return;
+            }
+            if (interactive.closest("[data-sfx='custom'], .combat-action-menu")) {
+                return;
+            }
+            audioController.playSfx("/assets/audio/sfx/menu_select.wav");
+        };
+
+        document.addEventListener("click", handleGlobalUiClick);
+        return () => document.removeEventListener("click", handleGlobalUiClick);
+    }, []);
+
     const setMasterVolume = useCallback((val: number) => {
         setSettings((prev) => ({ ...prev, masterVolume: Math.max(0, Math.min(100, val)) }));
     }, []);

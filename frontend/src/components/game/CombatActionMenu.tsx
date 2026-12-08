@@ -35,14 +35,14 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
         if (!isPlayerTurn) return;
 
         if (action.category === "defensive" || action.targetType === "self") {
-            playSfx("/assets/audio/sfx/menu_confirm.wav");
+            playSfx("/assets/audio/sfx/menu_select.wav");
             onSelectAction(action);
             setSelectedAction(null);
             return;
         }
 
         if (livingEnemies.length === 1) {
-            playSfx("/assets/audio/sfx/menu_confirm.wav");
+            playSfx("/assets/audio/sfx/menu_select.wav");
             onSelectAction(action, livingEnemies[0].id);
             setSelectedAction(null);
             return;
@@ -55,7 +55,7 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
 
     const handleEnemyTargetClick = (enemyId: string) => {
         if (!isPlayerTurn || !selectedAction) return;
-        playSfx("/assets/audio/sfx/menu_confirm.wav");
+        playSfx("/assets/audio/sfx/menu_select.wav");
         onSelectAction(selectedAction, enemyId);
         setSelectedAction(null);
     };
@@ -160,7 +160,7 @@ export const CombatActionMenu: React.FC<CombatActionMenuProps> = ({
                         <button
                             type="button"
                             onClick={() => {
-                                playSfx("/assets/audio/sfx/ui_back.wav");
+                                playSfx("/assets/audio/sfx/menu_select.wav");
                                 setSelectedAction(null);
                             }}
                             className="text-[11px] text-[#8ca872] underline hover:text-white uppercase"

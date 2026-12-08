@@ -18,7 +18,7 @@ export const MAIN_MENU_ASSETS = {
     menuTheme: "/assets/audio/music/menu/main_menu_theme.wav",
     // Menu click/nav sound effect
     selectSfx: "/assets/audio/sfx/menu_select.wav",
-    confirmSfx: "/assets/audio/sfx/menu_confirm.wav",
+    confirmSfx: "/assets/audio/sfx/menu_select.wav",
 };
 
 export interface MenuItem {

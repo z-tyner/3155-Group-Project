@@ -19,7 +19,8 @@ import { getSpriteFallbackIcon } from "../components/characters/CharacterCustomi
 // Sound effects matching Main Menu
 const SFX = {
     select: "/assets/audio/sfx/menu_select.wav",
-    confirm: "/assets/audio/sfx/menu_confirm.wav",
+    confirm: "/assets/audio/sfx/menu_select.wav",
+    carousel: "/assets/audio/sfx/CarouselTurn.wav",
 };
 
 const playSound = (src: string) => {
@@ -195,13 +196,13 @@ export const NewJourneyPage: React.FC = () => {
     // Navigation cycle helpers
     const handlePrev = useCallback(() => {
         if (characters.length <= 1) return;
-        playSound(SFX.select);
+        playSound(SFX.carousel);
         setSelectedIndex((prev) => (prev > 0 ? prev - 1 : characters.length - 1));
     }, [characters.length]);
 
     const handleNext = useCallback(() => {
         if (characters.length <= 1) return;
-        playSound(SFX.select);
+        playSound(SFX.carousel);
         setSelectedIndex((prev) => (prev < characters.length - 1 ? prev + 1 : 0));
     }, [characters.length]);
 
@@ -358,6 +359,7 @@ export const NewJourneyPage: React.FC = () => {
                     {/* Left Carousel Arrow */}
                     <button
                         type="button"
+                        data-sfx="custom"
                         onClick={handlePrev}
                         className="z-20 p-3 md:p-4 bg-[#111917]/90 border border-[#2e4238] text-[#9cb19e] hover:bg-[#b9f046] hover:text-black hover:border-[#b9f046] transition-all"
                         aria-label="Previous Rat"
@@ -501,6 +503,7 @@ export const NewJourneyPage: React.FC = () => {
                     {/* Right Carousel Arrow */}
                     <button
                         type="button"
+                        data-sfx="custom"
                         onClick={handleNext}
                         className="z-20 p-3 md:p-4 bg-[#111917]/90 border border-[#2e4238] text-[#9cb19e] hover:bg-[#b9f046] hover:text-black hover:border-[#b9f046] transition-all"
                         aria-label="Next Rat"
