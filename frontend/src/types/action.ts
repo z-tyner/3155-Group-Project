@@ -156,7 +156,7 @@ export const LEVEL_REWARD_ACTIONS: CombatAction[] = [
         armorPiercing: true,
         critChanceBonus: 15,
         source: "level_reward",
-        unlockLevel: 8 // Awarded after completing Level 8
+        unlockLevel: 7 // Awarded after completing Level 8
     }
 ];
 
