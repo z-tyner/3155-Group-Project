@@ -323,7 +323,7 @@ export function executeEnemyAction(
     player: PlayerBattleState,
     options?: { isMonster?: boolean; slamChance?: number }
 ): CombatTurnResult {
-    const isSlam = Boolean(options?.isMonster) && Math.random() < (options?.slamChance ?? 0.25);
+    const isSlam = Boolean(options?.isMonster) && Math.random() < (options?.slamChance ?? 0.06);
     const actionName = isSlam ? "Slam" : "Attack";
 
     const hitRoll = Math.random() * 100;
