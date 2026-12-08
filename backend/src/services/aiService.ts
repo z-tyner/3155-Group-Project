@@ -8,6 +8,7 @@
  */
 
 import { EFFECT_TYPES, type EffectType } from "../types/card.js";
+import { env } from "../config/env.js";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 // llama-3.3-70b-versatile was shut down for free-tier accounts on 2026-08-16; gpt-oss-120b is Groq's recommended replacement.
@@ -115,7 +116,7 @@ export interface GeneratedCard {
 
 // Send one chat request to Groq and parse the JSON object it returns
 async function callGroq(systemPrompt: string, userContent: string, temperature: number): Promise<any> {
-    const apiKey = process.env.GROQ_API_KEY;
+    const apiKey = env.GROQ_API_KEY;
     if (!apiKey) {
         throw new AiCardError("AI card generation is not configured.", 503);
     }
@@ -143,7 +144,8 @@ async function callGroq(systemPrompt: string, userContent: string, temperature: 
                 ],
             }),
         });
-    } catch {
+    } catch (err) {
+        console.error("[ai] Groq network request failed:", err);
         throw new AiCardError("AI service unavailable.", 502);
     }
 
@@ -158,6 +160,8 @@ async function callGroq(systemPrompt: string, userContent: string, temperature: 
     }
 
     if (!res.ok) {
+        const errorBody = await res.text();
+        console.error(`[ai] Groq API error (${res.status}):`, errorBody);
         throw new AiCardError("AI service unavailable.", 502);
     }
 
