@@ -97,13 +97,13 @@ export const LeaderboardPage: React.FC = () => {
                                     >
                                         #{idx + 1}
                                     </span>
-                                    <span className="col-span-4 font-bold text-white truncate pr-2">
+                                    <span className="col-span-4 font-bold text-white break-words pr-2">
                                         @{entry.username}
                                     </span>
                                     <span className="col-span-2 text-[#9cb19e]">
                                         Depth {entry.level_reached}
                                     </span>
-                                    <span className="col-span-2 hidden sm:block text-[#789077] truncate pr-2">
+                                    <span className="col-span-2 hidden sm:block text-[#789077] break-words pr-2">
                                         {entry.character_title ?? "Rat"}
                                     </span>
                                     <span className="col-span-4 sm:col-span-2 text-right font-black text-[#b9f046]">

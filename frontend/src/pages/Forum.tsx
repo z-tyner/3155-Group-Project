@@ -270,10 +270,10 @@ export const Forum: React.FC = () => {
                                     >
                                         #{idx + 1}
                                     </span>
-                                    <span className="col-span-4 font-bold text-white truncate pr-2">
+                                    <span className="col-span-4 font-bold text-white break-words pr-2">
                                         @{entry.username}
                                     </span>
-                                    <span className="col-span-3 hidden sm:block text-[11px] text-[#9cb19e] truncate pr-2">
+                                    <span className="col-span-3 hidden sm:block text-[11px] text-[#9cb19e] break-words pr-2">
                                         Depth {entry.level_reached}
                                         {entry.character_title ? ` · ${entry.character_title}` : ""}
                                     </span>

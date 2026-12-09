@@ -375,9 +375,8 @@ export function getLevelBackgroundPath(level: number): string {
     return `/assets/backgrounds/level_${safeLevel}background.jpg`;
 }
 
-export function getBossMusicPath(level: number): string | null {
-    const bossKey = getLevelDefinition(level).bossKey;
-    return bossKey === "verminking" ? "/assets/audio/music/bosses/boss_theme.wav" : null;
+export function getBossMusicPath(_level: number): string | null {
+    return null;
 }
 
 export function getEnemyKeyFromName(name: string): string {

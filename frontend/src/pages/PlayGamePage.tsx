@@ -41,7 +41,6 @@ import {
     getLocationName,
     getLevelMusicPath,
     getLevelBackgroundPath,
-    getBossMusicPath,
     getEnemyAttackSfx,
     getEnemyHurtSfx,
     getEnemyAttackSpriteUrl,
@@ -233,16 +232,14 @@ export const PlayGamePage: React.FC = () => {
         }
     }, [battleLogs]);
 
-    // Play level or boss background music for the active encounter
-    const hasBossActive = enemies.some((e) => e.isBoss && e.currentHp > 0);
+    // Play level background music for the active encounter
     useEffect(() => {
         if (isVictory || player.currentHp <= 0) {
             stopMusic();
             return;
         }
-        const bossTrack = hasBossActive ? getBossMusicPath(currentDepth) : null;
-        playMusic(bossTrack || getLevelMusicPath(currentDepth));
-    }, [currentDepth, hasBossActive, isVictory, player.currentHp, playMusic, stopMusic]);
+        playMusic(getLevelMusicPath(currentDepth));
+    }, [currentDepth, isVictory, player.currentHp, playMusic, stopMusic]);
 
     // Stop music when leaving combat screen
     useEffect(() => {
@@ -1486,7 +1483,7 @@ export const PlayGamePage: React.FC = () => {
                         <div className="w-48 sm:w-56 md:w-64 max-w-[calc(100vw-1rem)] bg-black/75 border border-[#24382f] p-2 sm:p-2.5 space-y-1.5 backdrop-blur-sm">
                             {/* Name + Player XP Level Indicator */}
                             <div className="flex justify-between items-center gap-2 min-w-0">
-                                <span className="min-w-0 text-[11px] sm:text-xs md:text-sm font-black uppercase text-white tracking-wider truncate">
+                                <span className="min-w-0 text-[11px] sm:text-xs md:text-sm font-black uppercase text-white tracking-wider break-words leading-tight">
                                     {player.title}
                                 </span>
                                 <span className="px-2 py-0.5 bg-[#b9f046] text-black font-black text-[10px] tracking-widest">
@@ -1531,7 +1528,7 @@ export const PlayGamePage: React.FC = () => {
                             {/* Level / Wave Progress Bar */}
                             <div>
                                 <div className="flex justify-between text-[10px] mb-1">
-                                    <span className="text-cyan-300 font-bold truncate max-w-[140px]">
+                                    <span className="text-cyan-300 font-bold break-words leading-tight">
                                         {getLocationName(currentDepth)}
                                     </span>
                                     <span className="text-[#9cb19e] whitespace-nowrap">
@@ -1567,7 +1564,7 @@ export const PlayGamePage: React.FC = () => {
                             <div className="flex justify-between items-center gap-2 text-[9px] sm:text-[11px] font-black uppercase tracking-wider mb-1">
                                 <span className="text-red-400 flex items-center gap-1.5 min-w-0">
                                     <span>👑</span>
-                                    <span className="truncate">{activeBoss.name}</span>
+                                    <span>{activeBoss.name}</span>
                                     {activeBoss.name.toLowerCase().includes("verminking") && (
                                         <span className="px-1.5 py-0.5 bg-red-900/80 border border-red-400 text-yellow-200 text-[8px] font-black shrink-0">
                                             PHASE {activeBoss.bossPhase ?? 1}/3
@@ -1637,7 +1634,7 @@ export const PlayGamePage: React.FC = () => {
                                         🐀
                                     </span>
                                 )}
-                                <span className="text-[9px] text-[#b9f046] font-bold uppercase tracking-widest mt-1 truncate max-w-full px-1">
+                                <span className="text-[8px] sm:text-[9px] text-[#b9f046] font-bold uppercase tracking-wider mt-0.5 text-center leading-tight break-words max-w-full px-0.5">
                                     {player.title}
                                 </span>
                             </div>
@@ -1674,12 +1671,12 @@ export const PlayGamePage: React.FC = () => {
 
                                                     {/* Small Health Bar above non-boss enemy heads */}
                                                     {!enemy.isBoss && (
-                                                        <div className="w-16 sm:w-20 mb-0.5 bg-black/85 border border-[#2a3f35] px-1 py-0.5">
-                                                            <div className="flex justify-between text-[8px] leading-none mb-0.5">
-                                                                <span className="text-white font-bold truncate max-w-[50px]">
+                                                        <div className="min-w-[68px] sm:min-w-[84px] w-max mb-0.5 bg-black/85 border border-[#2a3f35] px-1.5 py-0.5">
+                                                            <div className="flex justify-between items-center gap-1.5 text-[8px] leading-none mb-0.5">
+                                                                <span className="text-white font-bold whitespace-nowrap">
                                                                     {enemy.name}
                                                                 </span>
-                                                                <span className="text-red-300">
+                                                                <span className="text-red-300 whitespace-nowrap">
                                                                     {enemy.currentHp}
                                                                 </span>
                                                             </div>
