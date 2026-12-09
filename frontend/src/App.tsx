@@ -14,6 +14,7 @@ import { useAuth } from "./context/AuthContext.js";
 import CreatePost from "./pages/CreatePost.js";
 import PostDetail from "./pages/PostDetail.js";
 import ProfilePage from "./pages/ProfilePage.js";
+import PublicProfilePage from "./pages/PublicProfilePage.js";
 
 export const App: React.FC = () => {
   const navigate = useNavigate();
@@ -58,6 +59,7 @@ export const App: React.FC = () => {
 
         {/* User Profile */}
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile/:id" element={<PublicProfilePage />} />
       </Routes>
     </div>
   );

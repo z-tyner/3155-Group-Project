@@ -97,9 +97,12 @@ export const LeaderboardPage: React.FC = () => {
                                     >
                                         #{idx + 1}
                                     </span>
-                                    <span className="col-span-4 font-bold text-white truncate pr-2">
+                                    <Link
+                                        to={`/profile/${entry.user_id}`}
+                                        className="col-span-4 font-bold text-white truncate pr-2 hover:text-[#b9f046] hover:underline transition-colors"
+                                    >
                                         @{entry.username}
-                                    </span>
+                                    </Link>
                                     <span className="col-span-2 text-[#9cb19e]">
                                         Depth {entry.level_reached}
                                     </span>

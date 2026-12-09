@@ -1,4 +1,3 @@
-
 /**
  * @file userApi.ts
  * @description API functions for retrieving and managing user profiles.
@@ -19,6 +18,18 @@ interface CardsResponse {
 
 interface CharactersResponse {
     characters: Character[];
+}
+
+interface RunsResponse {
+    runs: {
+        run_id: number;
+        user_id: number;
+        username: string;
+        character_title: string | null;
+        score: number;
+        level_reached: number;
+        completed_at: string;
+    }[];
 }
 
 interface DeleteUserResponse {
@@ -47,6 +58,14 @@ export async function getUserCards(userId: number): Promise<Card[]> {
 export async function getUserCharacters(userId: number): Promise<Character[]> {
     const response = await apiRequest<CharactersResponse>(`/users/${userId}/characters`);
     return response.characters;
+}
+
+/**
+ * Retrieves a user's top leaderboard-eligible runs.
+ */
+export async function getUserRuns(userId: number) {
+    const response = await apiRequest<RunsResponse>(`/users/${userId}/runs`);
+    return response.runs;
 }
 
 /**
