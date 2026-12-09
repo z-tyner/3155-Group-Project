@@ -268,9 +268,8 @@ const ENEMY_POOL: EnemyPoolEntry[] = [
     },
 ];
 
-const BOSS_TEMPLATES: Record<BossKey, { template: Omit<EnemyBattleState, "id">; musicPath: string }> = {
+const BOSS_TEMPLATES: Record<BossKey, { template: Omit<EnemyBattleState, "id"> }> = {
     ractopus: {
-        musicPath: "/assets/audio/music/bosses/ractopus_theme.wav",
         template: {
             name: "Ractopus",
             currentHp: 160,
@@ -287,7 +286,6 @@ const BOSS_TEMPLATES: Record<BossKey, { template: Omit<EnemyBattleState, "id">; 
         },
     },
     mold_lord: {
-        musicPath: "/assets/audio/music/bosses/mold_lord_theme.wav",
         template: {
             name: "Mold Lord",
             currentHp: 200,
@@ -304,7 +302,6 @@ const BOSS_TEMPLATES: Record<BossKey, { template: Omit<EnemyBattleState, "id">; 
         },
     },
     blight_tank: {
-        musicPath: "/assets/audio/music/bosses/blight_tank_theme.wav",
         template: {
             name: "Blight Tank",
             currentHp: 260,
@@ -321,7 +318,6 @@ const BOSS_TEMPLATES: Record<BossKey, { template: Omit<EnemyBattleState, "id">; 
         },
     },
     grand_mutator: {
-        musicPath: "/assets/audio/music/bosses/grand_mutator_theme.wav",
         template: {
             name: "Grand Mutator",
             currentHp: 280,
@@ -338,7 +334,6 @@ const BOSS_TEMPLATES: Record<BossKey, { template: Omit<EnemyBattleState, "id">; 
         },
     },
     verminking: {
-        musicPath: "/assets/audio/music/bosses/verminking_theme.wav",
         template: {
             name: "Verminking",
             currentHp: 360,

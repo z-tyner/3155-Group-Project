@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../context/AuthContext.js";
+import { useAudio } from "../context/AudioContext.js";
 
 // ============================================================================
 // Easily Swappable Asset Paths
@@ -43,6 +44,11 @@ export const MainMenuPage: React.FC<MainMenuPageProps> = ({
     onLogout,
 }) => {
     const { user } = useAuth();
+    const { playMusic } = useAudio();
+
+    useEffect(() => {
+        playMusic(MAIN_MENU_ASSETS.menuTheme);
+    }, [playMusic]);
 
     // Menu options adhering to context.txt & Game UI Mockup
     const menuItems: MenuItem[] = [

@@ -9,6 +9,7 @@ export class AudioController {
     private currentMusicSrc: string | null = null;
     private activeMusicElements: Set<HTMLAudioElement> = new Set();
     private musicGeneration: number = 0;
+    private pendingAutoplayUnlock: boolean = false;
     private masterVolume: number = 0.7;
     private musicVolume: number = 0.6;
     private sfxVolume: number = 0.8;
@@ -105,7 +106,22 @@ export class AudioController {
                             } catch {}
                         }
                     })
-                    .catch(() => {});
+                    .catch(() => {
+                        // Browser autoplay policy blocked initial play; retry on first user gesture
+                        if (!this.pendingAutoplayUnlock && typeof window !== "undefined") {
+                            this.pendingAutoplayUnlock = true;
+                            const unlock = () => {
+                                this.pendingAutoplayUnlock = false;
+                                window.removeEventListener("pointerdown", unlock);
+                                window.removeEventListener("keydown", unlock);
+                                if (this.currentMusic && this.currentMusic.paused && this.getEffectiveMusicVolume() > 0) {
+                                    this.currentMusic.play().catch(() => {});
+                                }
+                            };
+                            window.addEventListener("pointerdown", unlock, { once: true });
+                            window.addEventListener("keydown", unlock, { once: true });
+                        }
+                    });
             }
         } catch {
             // Ignore autoplay or missing asset errors
