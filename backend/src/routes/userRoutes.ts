@@ -10,6 +10,7 @@ import {
     getUserById,
     getUserCards,
     getUserCharacters,
+    getUserRuns,
     updateCurrentUser
 } from "../controllers/userController.js";
 import { authenticateToken } from "../middleware/auth.js";
@@ -27,6 +28,9 @@ router.get("/:id/cards", getUserCards);
 
 // Retrieve characters created by a user
 router.get("/:id/characters", getUserCharacters);
+
+// Retrieve a user's top leaderboard-eligible runs
+router.get("/:id/runs", getUserRuns);
 
 // Retrieve a user's public profile
 router.get("/:id", getUserById);

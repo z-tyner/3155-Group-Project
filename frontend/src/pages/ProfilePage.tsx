@@ -1,4 +1,3 @@
-
 /**
  * @file ProfilePage.tsx
  * @description Displays the authenticated user's profile, custom content, and account management options.

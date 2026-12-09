@@ -7,6 +7,7 @@ import type { Request, Response } from "express";
 import * as userService from "../services/userService.js";
 import * as cardService from "../services/cardService.js";
 import * as characterService from "../services/characterService.js";
+import * as leaderboardService from "../services/leaderboardService.js";
 
 /**
  * Retrieves a user's public profile.
@@ -118,6 +119,44 @@ export async function getUserCharacters(
 
         res.status(500).json({
             message: "Failed to retrieve user characters."
+        });
+    }
+}
+
+/**
+ * Retrieves a user's top leaderboard-eligible runs.
+ */
+export async function getUserRuns(
+    req: Request,
+    res: Response
+): Promise<void> {
+    try {
+        const userId = Number(req.params.id);
+
+        if (!Number.isSafeInteger(userId) || userId <= 0) {
+            res.status(400).json({
+                message: "Invalid user ID."
+            });
+            return;
+        }
+
+        const user = await userService.getUserById(userId);
+
+        if (!user) {
+            res.status(404).json({
+                message: "User not found."
+            });
+            return;
+        }
+
+        const runs = await leaderboardService.getUserTopRuns(userId);
+
+        res.status(200).json({ runs });
+    } catch (error) {
+        console.error("Error retrieving user runs:", error);
+
+        res.status(500).json({
+            message: "Failed to retrieve user runs."
         });
     }
 }

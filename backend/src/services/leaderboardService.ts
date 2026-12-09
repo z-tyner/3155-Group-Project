@@ -44,6 +44,19 @@ export async function getDeepestRuns(limit: number) {
         .execute();
 }
 
+/**
+ * Retrieves a user's highest-scoring completed runs.
+ * Only leaderboard-eligible runs are included.
+ */
+export async function getUserTopRuns(userId: number, limit: number = 5) {
+    return await completedRuns()
+        .where("runs.user_id", "=", userId)
+        .orderBy("runs.score", "desc")
+        .orderBy("runs.completed_at", "asc")
+        .limit(limit)
+        .execute();
+}
+
 // One row per player: best score, deepest stage, runs completed, average score
 export async function getTopPlayers(limit: number) {
     return await db

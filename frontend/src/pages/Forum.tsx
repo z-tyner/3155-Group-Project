@@ -270,9 +270,13 @@ export const Forum: React.FC = () => {
                                     >
                                         #{idx + 1}
                                     </span>
-                                    <span className="col-span-4 font-bold text-white break-words pr-2">
+                                    <Link
+                                        to={`/profile/${entry.user_id}`}
+                                        state={{ from: "/forum" }}
+                                        className="col-span-4 font-bold text-white break-words pr-2 hover:text-[#b9f046] hover:underline transition-colors"
+                                    >
                                         @{entry.username}
-                                    </span>
+                                    </Link>
                                     <span className="col-span-3 hidden sm:block text-[11px] text-[#9cb19e] break-words pr-2">
                                         Depth {entry.level_reached}
                                         {entry.character_title ? ` · ${entry.character_title}` : ""}
@@ -397,9 +401,13 @@ export const Forum: React.FC = () => {
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#789077] mt-2">
-                                    <span className="text-[#9cb19e] font-bold">
+                                    <Link
+                                        to={`/profile/${post.user_id}`}
+                                        state={{ from: "/forum" }}
+                                        className="text-[#9cb19e] font-bold hover:text-[#b9f046] hover:underline transition-colors"
+                                    >
                                         @{usernames[post.user_id] ?? `User #${post.user_id}`}
-                                    </span>
+                                    </Link>
                                     <span>•</span>
                                     <span>{new Date(post.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                                 </div>
