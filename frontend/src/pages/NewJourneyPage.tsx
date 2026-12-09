@@ -425,18 +425,18 @@ export const NewJourneyPage: React.FC = () => {
                                     {/* Card Header & Rat Icon */}
                                     <div className="flex flex-col items-center">
                                         <div className="w-20 h-20 md:w-24 md:h-24 bg-black/60 border border-[#22352d] flex items-center justify-center text-4xl md:text-5xl mb-4 relative overflow-hidden group">
-                                            {character.sprite_url && (
+                                            {character.sprite_url ? (
                                                 <img
                                                     src={character.sprite_url}
                                                     alt={character.title}
                                                     className="w-full h-full object-contain pixelated"
                                                     onError={(e) => {
-                                                        // Fallback to emoji glyph if image fails
-                                                        (e.target as HTMLElement).style.display = "none";
+                                                        (e.currentTarget as HTMLElement).style.display = "none";
                                                     }}
                                                 />
+                                            ) : (
+                                                <span className="select-none">{lore.icon}</span>
                                             )}
-                                            <span className="select-none">{lore.icon}</span>
                                         </div>
 
                                         <h2 className="text-xl md:text-2xl font-bold tracking-widest uppercase text-white">

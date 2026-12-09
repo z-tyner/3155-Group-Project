@@ -263,6 +263,46 @@ export function tickEnemyLingeringEffects(enemy: EnemyBattleState): {
 }
 
 /**
+ * Evaluates Verminking's 3-phase boss fight transitions at every 1/3 of his HP bar.
+ * Phase 1 (> 2/3 HP): Normal stats
+ * Phase 2 (<= 2/3 HP): Increased Defense
+ * Phase 3 (<= 1/3 HP): Increased Attack
+ */
+export function evaluateVerminkingPhase(enemy: EnemyBattleState): {
+    transitionedTo?: 2 | 3;
+    logMessage?: string;
+} {
+    if (!enemy.isBoss || enemy.currentHp <= 0) return {};
+    if (!enemy.name.toLowerCase().includes("verminking")) return {};
+
+    const prevPhase = enemy.bossPhase ?? 1;
+    const hpRatio = enemy.currentHp / Math.max(1, enemy.maxHp);
+    const targetPhase: 1 | 2 | 3 = hpRatio <= 1 / 3 ? 3 : hpRatio <= 2 / 3 ? 2 : 1;
+
+    if (targetPhase <= prevPhase) return {};
+
+    if (prevPhase < 2 && targetPhase >= 2) {
+        enemy.defense = Math.round(enemy.defense * 1.5);
+    }
+    if (prevPhase < 3 && targetPhase >= 3) {
+        enemy.attack = Math.round(enemy.attack * 1.45);
+    }
+    enemy.bossPhase = targetPhase;
+
+    if (targetPhase === 2) {
+        return {
+            transitionedTo: 2,
+            logMessage: `👑 ${enemy.name} entered Phase 2! Defense increased to ${enemy.defense}!`,
+        };
+    }
+
+    return {
+        transitionedTo: 3,
+        logMessage: `👑 ${enemy.name} entered Phase 3! Royal Frenzy increased Attack to ${enemy.attack}!`,
+    };
+}
+
+/**
  * Determines which side acts first at the start of a round based on player Speed.
  */
 export function resolveTurnInitiative(player: PlayerBattleState): "player" | "enemy" {

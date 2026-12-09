@@ -397,10 +397,9 @@ export const CharacterCustomizer: React.FC = () => {
                                                 alt={option.label}
                                                 className="w-full h-full object-contain pixelated"
                                                 onError={(e) => {
-                                                    (e.target as HTMLElement).style.display = "none";
+                                                    (e.currentTarget as HTMLElement).style.display = "none";
                                                 }}
                                             />
-                                            <span className="select-none">{option.fallbackIcon}</span>
                                         </div>
                                         <span className="text-[10px] font-bold uppercase tracking-wider text-center">
                                             {option.label}
@@ -608,12 +607,9 @@ export const CharacterCustomizer: React.FC = () => {
                                     alt={customSpriteUrl ? "Custom Sprite" : selectedSprite.label}
                                     className="w-full h-full object-contain pixelated"
                                     onError={(e) => {
-                                        (e.target as HTMLElement).style.display = "none";
+                                        (e.currentTarget as HTMLElement).style.display = "none";
                                     }}
                                 />
-                                {!customSpriteUrl && (
-                                    <span className="select-none">{selectedSprite.fallbackIcon}</span>
-                                )}
                             </div>
                             <h3 className="text-xl font-bold tracking-widest uppercase text-white text-center break-words max-w-full">
                                 {title.trim() || "UNNAMED RAT"}
@@ -707,10 +703,9 @@ export const CharacterCustomizer: React.FC = () => {
                                                     alt={char.title}
                                                     className="w-full h-full object-contain pixelated"
                                                     onError={(e) => {
-                                                        (e.target as HTMLElement).style.display = "none";
+                                                        (e.currentTarget as HTMLElement).style.display = "none";
                                                     }}
                                                 />
-                                                <span>{getSpriteFallbackIcon(char.sprite_url)}</span>
                                             </div>
                                             <div>
                                                 <div className="flex items-center gap-2">

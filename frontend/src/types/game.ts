@@ -106,6 +106,7 @@ export interface EnemyBattleState {
     itemDropChance: number;
     xpDropAmount: number;
     isBoss: boolean;
+    bossPhase?: 1 | 2 | 3;
     stunTurns?: number;
     spriteUrl: string;
     lingeringEffects?: LingeringEffect[];

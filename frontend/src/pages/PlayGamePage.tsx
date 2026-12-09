@@ -28,6 +28,7 @@ import {
     executeEnemyHealAction,
     executeAoeSplash,
     tickEnemyLingeringEffects,
+    evaluateVerminkingPhase,
 } from "../game/systems/BattleSystem.js";
 import {
     WAVES_PER_LEVEL,
@@ -328,6 +329,24 @@ export const PlayGamePage: React.FC = () => {
         []
     );
 
+    const checkBossPhaseTransition = useCallback(
+        (
+            enemy: EnemyBattleState,
+            logsBatch: { text: string; tone: BattleLogEntry["tone"] }[]
+        ) => {
+            const phaseRes = evaluateVerminkingPhase(enemy);
+            if (phaseRes.transitionedTo && phaseRes.logMessage) {
+                logsBatch.push({ text: phaseRes.logMessage, tone: "enemy" });
+                spawnFloatingText(
+                    enemy.id,
+                    phaseRes.transitionedTo === 2 ? "PHASE 2: +DEF" : "PHASE 3: +ATK",
+                    phaseRes.transitionedTo === 2 ? "shield" : "crit"
+                );
+            }
+        },
+        [spawnFloatingText]
+    );
+
     const triggerPlayerPose = useCallback(
         (pose: "attack" | "hurt", durationMs: number = 450) => {
             if (playerPoseTimerRef.current) clearTimeout(playerPoseTimerRef.current);
@@ -517,6 +536,8 @@ export const PlayGamePage: React.FC = () => {
                         });
                         if (enemy.currentHp === 0) {
                             runningXp = processEnemyDefeat(enemy, runningXp, turnLogs, nextPlayer);
+                        } else {
+                            checkBossPhaseTransition(enemy, turnLogs);
                         }
                     }
                     if (auraTriggered) {
@@ -538,6 +559,8 @@ export const PlayGamePage: React.FC = () => {
                         });
                         if (tick.defeated) {
                             runningXp = processEnemyDefeat(enemy, runningXp, turnLogs, nextPlayer);
+                        } else {
+                            checkBossPhaseTransition(enemy, turnLogs);
                         }
                     }
                 }
@@ -642,6 +665,8 @@ export const PlayGamePage: React.FC = () => {
                             });
                             if (enemy.currentHp === 0) {
                                 runningXp = processEnemyDefeat(enemy, runningXp, turnLogs, nextPlayer);
+                            } else {
+                                checkBossPhaseTransition(enemy, turnLogs);
                             }
                         }
 
@@ -681,6 +706,8 @@ export const PlayGamePage: React.FC = () => {
                                 spawnFloatingText(target.id, "-40 ☢", "damage");
                                 if (target.currentHp === 0) {
                                     runningXp = processEnemyDefeat(target, runningXp, turnLogs, nextPlayer);
+                                } else {
+                                    checkBossPhaseTransition(target, turnLogs);
                                 }
                             }
                         }
@@ -723,7 +750,7 @@ export const PlayGamePage: React.FC = () => {
                 }
             }, 850);
         },
-        [appendLog, appendLogs, currentDepth, draftedCards, playSfx, processEnemyDefeat, spawnFloatingText, totalXp, triggerEnemyPose, triggerPlayerPose]
+        [appendLog, appendLogs, checkBossPhaseTransition, currentDepth, draftedCards, playSfx, processEnemyDefeat, spawnFloatingText, totalXp, triggerEnemyPose, triggerPlayerPose]
     );
 
     runEnemyTurnRef.current = runEnemyTurn;
@@ -893,10 +920,19 @@ export const PlayGamePage: React.FC = () => {
             playSfx("/assets/audio/sfx/stage_clear.wav");
             const playerCopy: PlayerBattleState = {
                 ...currentPlayerState,
+                currentHp: wasBoss ? currentPlayerState.maxHp : currentPlayerState.currentHp,
                 acquiredActions: [...currentPlayerState.acquiredActions],
             };
             const completion = handleLevelCompletion(currentDepth, playerCopy, wasBoss);
             setPlayer(playerCopy);
+
+            if (wasBoss) {
+                spawnFloatingText("player", "FULL HP!", "heal");
+                appendLog(
+                    `💖 Boss defeated! ${playerCopy.title}'s HP has been fully restored!`,
+                    "reward"
+                );
+            }
 
             if (completion.unlockedActions.length > 0) {
                 const names = completion.unlockedActions.map((a) => a.name).join(", ");
@@ -1021,6 +1057,8 @@ export const PlayGamePage: React.FC = () => {
 
                 if (result.targetDefeated) {
                     updatedXp = processEnemyDefeat(targetEnemy, updatedXp, actionLogs, playerCopy);
+                } else {
+                    checkBossPhaseTransition(targetEnemy, actionLogs);
                 }
 
                 // Apply AoE splash damage to orthogonally adjacent enemies if applicable
@@ -1050,6 +1088,11 @@ export const PlayGamePage: React.FC = () => {
                                     playerCopy
                                 );
                             }
+                        } else {
+                            const hitSplash = enemiesCopy.find((e) => e.id === splash.enemyId);
+                            if (hitSplash) {
+                                checkBossPhaseTransition(hitSplash, actionLogs);
+                            }
                         }
                     }
                 } else if (
@@ -1071,6 +1114,8 @@ export const PlayGamePage: React.FC = () => {
                         });
                         if (other.currentHp === 0) {
                             updatedXp = processEnemyDefeat(other, updatedXp, actionLogs, playerCopy);
+                        } else {
+                            checkBossPhaseTransition(other, actionLogs);
                         }
                     }
                 }
@@ -1091,6 +1136,8 @@ export const PlayGamePage: React.FC = () => {
                 });
                 if (lowest.currentHp === 0) {
                     updatedXp = processEnemyDefeat(lowest, updatedXp, actionLogs, playerCopy);
+                } else {
+                    checkBossPhaseTransition(lowest, actionLogs);
                 }
             }
         }
@@ -1152,7 +1199,6 @@ export const PlayGamePage: React.FC = () => {
                 target.currentHp = Math.max(0, target.currentHp - itemEntry.item.value);
                 triggerEnemyPose(target.id, "hurt", 450);
                 spawnFloatingText(target.id, `-${itemEntry.item.value}`, "damage");
-                triggerEnemyPose(target.id, "hurt", 450);
                 const itemLogs: { text: string; tone: BattleLogEntry["tone"] }[] = [
                     {
                         text: `Threw ${itemEntry.item.name} dealing ${itemEntry.item.value} true damage to ${target.name}!`,
@@ -1161,6 +1207,8 @@ export const PlayGamePage: React.FC = () => {
                 ];
                 if (target.currentHp === 0) {
                     updatedXp = processEnemyDefeat(target, updatedXp, itemLogs, playerCopy);
+                } else {
+                    checkBossPhaseTransition(target, itemLogs);
                 }
                 appendLogs(itemLogs);
                 enemiesCopy = enemiesCopy.filter((e) => e.currentHp > 0);
@@ -1177,9 +1225,10 @@ export const PlayGamePage: React.FC = () => {
                 target.currentHp = Math.max(0, target.currentHp - itemEntry.item.value);
                 triggerEnemyPose(target.id, "hurt", 450);
                 spawnFloatingText(target.id, `-${itemEntry.item.value}`, "damage");
-                triggerEnemyPose(target.id, "hurt", 450);
                 if (target.currentHp === 0) {
                     updatedXp = processEnemyDefeat(target, updatedXp, itemLogs, playerCopy);
+                } else {
+                    checkBossPhaseTransition(target, itemLogs);
                 }
             }
             appendLogs(itemLogs);
@@ -1214,6 +1263,8 @@ export const PlayGamePage: React.FC = () => {
                 ];
                 if (target.currentHp === 0) {
                     updatedXp = processEnemyDefeat(target, updatedXp, itemLogs, playerCopy);
+                } else {
+                    checkBossPhaseTransition(target, itemLogs);
                 }
                 appendLogs(itemLogs);
                 enemiesCopy = enemiesCopy.filter((e) => e.currentHp > 0);
@@ -1517,6 +1568,11 @@ export const PlayGamePage: React.FC = () => {
                                 <span className="text-red-400 flex items-center gap-1.5 min-w-0">
                                     <span>👑</span>
                                     <span className="truncate">{activeBoss.name}</span>
+                                    {activeBoss.name.toLowerCase().includes("verminking") && (
+                                        <span className="px-1.5 py-0.5 bg-red-900/80 border border-red-400 text-yellow-200 text-[8px] font-black shrink-0">
+                                            PHASE {activeBoss.bossPhase ?? 1}/3
+                                        </span>
+                                    )}
                                 </span>
                                 <span className="text-white whitespace-nowrap">
                                     {activeBoss.currentHp} / {activeBoss.maxHp} HP
@@ -1592,7 +1648,7 @@ export const PlayGamePage: React.FC = () => {
 
                         {/* RIGHT SIDE: Enemies in Zig-Zag Checkerboard Pattern */}
                         <div
-                            className={`flex min-w-0 flex-1 h-full justify-end overflow-x-auto overflow-y-auto ${
+                            className={`flex min-w-0 flex-1 h-full justify-end overflow-visible ${
                                 activeBoss ? "pt-14 sm:pt-16" : "pt-6"
                             }`}
                         >
