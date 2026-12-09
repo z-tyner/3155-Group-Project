@@ -33,7 +33,6 @@ import {
 import {
     WAVES_PER_LEVEL,
     MAX_DEPTH,
-    BOSS_ENTRANCE_SFX,
     MONSTER_ENTRANCE_SFX,
     spawnWaveEnemies,
     isBossEncounter,
@@ -246,11 +245,9 @@ export const PlayGamePage: React.FC = () => {
         return () => stopMusic();
     }, [stopMusic]);
 
-    // Play entrance SFX for initial wave if boss or monster is present
+    // Play entrance SFX for initial wave if monster is present
     useEffect(() => {
-        if (enemies.some((e) => e.isBoss)) {
-            playSfx(BOSS_ENTRANCE_SFX);
-        } else if (enemies.some((e) => isMonsterEnemy(e))) {
+        if (enemies.some((e) => isMonsterEnemy(e))) {
             playSfx(MONSTER_ENTRANCE_SFX);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -767,9 +764,7 @@ export const PlayGamePage: React.FC = () => {
                 setTurnsInLevel(1);
                 setEnemies(nextEnemies);
                 const hasBoss = nextEnemies.some((e) => e.isBoss);
-                if (hasBoss) {
-                    playSfx(BOSS_ENTRANCE_SFX);
-                } else if (nextEnemies.some((e) => isMonsterEnemy(e))) {
+                if (nextEnemies.some((e) => isMonsterEnemy(e))) {
                     playSfx(MONSTER_ENTRANCE_SFX);
                 }
                 setWaveBanner(null);
@@ -868,9 +863,7 @@ export const PlayGamePage: React.FC = () => {
                     setCurrentWave(nextWave);
                     setEnemies(nextEnemies);
                     const hasBoss = nextEnemies.some((e) => e.isBoss);
-                    if (hasBoss) {
-                        playSfx(BOSS_ENTRANCE_SFX);
-                    } else if (nextEnemies.some((e) => isMonsterEnemy(e))) {
+                    if (nextEnemies.some((e) => isMonsterEnemy(e))) {
                         playSfx(MONSTER_ENTRANCE_SFX);
                     }
                     setWaveBanner(null);

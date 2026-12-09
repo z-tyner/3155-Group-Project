@@ -8,7 +8,6 @@ import type { EnemyBattleState, EnemySpawnRate, PlayerBattleState } from "../../
 
 export const WAVES_PER_LEVEL = 3;
 
-export const BOSS_ENTRANCE_SFX = "/assets/audio/sfx/boss_entrance.wav";
 export const MONSTER_ENTRANCE_SFX = "/assets/audio/sfx/monster_entrance.wav";
 
 export type BossKey =

@@ -19,9 +19,6 @@ export interface PresetSpriteOption {
 }
 
 export const PRESET_SPRITE_OPTIONS: PresetSpriteOption[] = [
-    { id: "skreech", label: "Sewer Rat", sprite_url: "/assets/characters/idle/skreech.png", fallbackIcon: "🐀" },
-    { id: "pipsqueak", label: "Dagger Rat", sprite_url: "/assets/characters/idle/pipsqueak.png", fallbackIcon: "🗡️" },
-    { id: "bandicoot", label: "Bulwark Rat", sprite_url: "/assets/characters/idle/bandicoot.png", fallbackIcon: "🛡️" },
     { id: "knight", label: "Traitorous Guard", sprite_url: "/assets/characters/idle/knight.png", fallbackIcon: "⚔️" },
     { id: "rogue", label: "Assassin", sprite_url: "/assets/characters/idle/rogue.png", fallbackIcon: "🥷" },
     { id: "mage", label: "Plague Caster", sprite_url: "/assets/characters/idle/mage.png", fallbackIcon: "🔮" },
