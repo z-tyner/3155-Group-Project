@@ -99,6 +99,7 @@ export const LeaderboardPage: React.FC = () => {
                                     </span>
                                     <Link
                                         to={`/profile/${entry.user_id}`}
+                                        state={{ from: "/leaderboard" }}
                                         className="col-span-4 font-bold text-white truncate pr-2 hover:text-[#b9f046] hover:underline transition-colors"
                                     >
                                         @{entry.username}

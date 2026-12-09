@@ -437,9 +437,12 @@ const PostDetail: React.FC = () => {
                                     </h1>
 
                                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#789077] mt-3 pb-4 border-b border-[#182620]">
-                                        <span className="px-2 py-0.5 bg-[#14201c] border border-[#293d33] text-[#b9f046] font-bold">
+                                        <Link
+                                            to={`/profile/${post.user_id}`}
+                                            className="px-2 py-0.5 bg-[#14201c] border border-[#293d33] text-[#b9f046] font-bold hover:text-white hover:border-[#b9f046] transition-colors"
+                                        >
                                             @{usernames[post.user_id] ?? `User #${post.user_id}`}
-                                        </span>
+                                        </Link>
                                         <span>Posted {new Date(post.created_at).toLocaleString()}</span>
                                         {new Date(post.updated_at).getTime() !==
                                             new Date(post.created_at).getTime() && (
@@ -549,9 +552,12 @@ const PostDetail: React.FC = () => {
                                             ) : (
                                                 <>
                                                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                                                        <span className="text-[#b9f046] font-bold">
+                                                        <Link
+                                                            to={`/profile/${comment.user_id}`}
+                                                            className="text-[#b9f046] font-bold hover:text-white hover:underline transition-colors"
+                                                        >
                                                             @{usernames[comment.user_id] ?? `User #${comment.user_id}`}
-                                                        </span>
+                                                        </Link>
                                                         <span className="text-[#789077]">
                                                             {new Date(comment.created_at).toLocaleString()}
                                                             {new Date(comment.updated_at).getTime() !==
